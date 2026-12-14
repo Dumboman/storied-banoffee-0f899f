@@ -24,7 +24,18 @@
   // GitHub
   // ---------------------------------------------------------
   var API = 'https://api.github.com';
-  function gh(path, opts) {
+  function errText(e) { return (e && e.message || String(e)) + (e && e.where ? '  [' + e.where + ']' : ''); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  // GitHub sometimes answers "BadObjectState" / 5xx while a repository is busy: try again a couple of times
+  function gh(path, opts, tries) {
+    tries = tries || 0;
+    return gh1(path, opts).catch(function (e) {
+      var busy = e.status >= 500 || e.status === 409 || /BadObjectState|try again|timeout/i.test(e.message);
+      if (busy && tries < 2) return sleep(1500 * (tries + 1)).then(function () { return gh(path, opts, tries + 1); });
+      throw e;
+    });
+  }
+  function gh1(path, opts) {
     opts = opts || {};
     var url = (cfg.api || API) + '/repos/' + cfg.owner + '/' + cfg.repo + path;
     return fetch(url, {
@@ -42,9 +53,8 @@
           var why = r.status === 401 ? 'The access key is wrong or has expired.'
             : r.status === 403 ? 'The access key is not allowed to change this repository (it needs Contents: Read and write).'
             : r.status === 404 ? 'Repository not found. Check the username, repository name and branch.'
-            : r.status === 409 ? 'The repository is empty. Create it with "Add a README file" ticked.'
             : (j && j.message) || ('GitHub error ' + r.status);
-          var err = new Error(why); err.status = r.status; throw err;
+          var err = new Error(why); err.status = r.status; err.where = (opts.method || 'GET') + ' ' + path.split('?')[0]; console.error('GitHub', err.where, r.status, t); throw err;
         }
         return j;
       });
@@ -55,6 +65,14 @@
   }
   // One commit with many files. files: [{ path, blob }]  deletes: [path]
   function commit(message, files, deletes, progress) {
+    return commitGitData(message, files, deletes, progress).catch(function (e) {
+      if (e.status === 401 || e.status === 403 || e.status === 404) throw e;
+      console.warn('One-commit upload failed, saving file by file instead:', e.where, e.message);
+      return commitFileByFile(message, files, deletes, progress);
+    });
+  }
+  // fast way: all files in one commit (Git Data API)
+  function commitGitData(message, files, deletes, progress) {
     var head, base;
     return gh('/git/ref/heads/' + cfg.branch).then(function (ref) {
       head = ref.object.sha; return gh('/git/commits/' + head);
@@ -68,7 +86,14 @@
         }).then(function (b) { entries.push({ path: f.path, mode: '100644', type: 'blob', sha: b.sha }); return next(); });
       }
       return next().then(function () {
-        (deletes || []).forEach(function (p) { entries.push({ path: p, mode: '100644', type: 'blob', sha: null }); });
+        if (!deletes || !deletes.length) return entries;
+        // only delete files that really exist (deleting a missing file makes GitHub fail)
+        return gh('/git/trees/' + base + '?recursive=1').then(function (t) {
+          var have = {}; t.tree.forEach(function (x) { have[x.path] = 1; });
+          deletes.forEach(function (p) { if (have[p]) entries.push({ path: p, mode: '100644', type: 'blob', sha: null }); });
+          return entries;
+        });
+      }).then(function (entries) {
         return gh('/git/trees', { method: 'POST', body: { base_tree: base, tree: entries } });
       });
     }).then(function (t) {
@@ -76,6 +101,29 @@
     }).then(function (c) {
       return gh('/git/refs/heads/' + cfg.branch, { method: 'PATCH', body: { sha: c.sha } });
     });
+  }
+  // backup way: one file at a time (Contents API) — slower, the site may update a few times
+  function commitFileByFile(message, files, deletes, progress) {
+    var all = files.map(function (f) { return { path: f.path, blob: f.blob }; })
+      .concat((deletes || []).map(function (p) { return { path: p, del: true }; }));
+    // data.js last, so the site never lists a frame whose pictures are not there yet
+    all.sort(function (a, b) { return (a.path === 'js/data.js') - (b.path === 'js/data.js'); });
+    var i = 0;
+    function shaOf(p) {
+      return gh('/contents/' + encodeURI(p) + '?ref=' + encodeURIComponent(cfg.branch), { allow404: true }).then(function (j) { return j && j.sha; });
+    }
+    function next() {
+      if (i >= all.length) return Promise.resolve();
+      var f = all[i++]; if (progress) progress(i, all.length, f.path);
+      return shaOf(f.path).then(function (sha) {
+        if (f.del) return sha ? gh('/contents/' + encodeURI(f.path), { method: 'DELETE', body: { message: message, sha: sha, branch: cfg.branch } }) : null;
+        return blobToBase64(f.blob).then(function (b64) {
+          var body = { message: message, content: b64, branch: cfg.branch }; if (sha) body.sha = sha;
+          return gh('/contents/' + encodeURI(f.path), { method: 'PUT', body: body });
+        });
+      }).then(next);
+    }
+    return next();
   }
   function listFiles(prefix) {   // every file path in the repo under prefix
     return gh('/git/ref/heads/' + cfg.branch).then(function (ref) { return gh('/git/commits/' + ref.object.sha); })
@@ -91,6 +139,12 @@
       .then(function (src) {
         if (src == null) return null;
         return new Function(src + '\n;return { SHOPS: SHOPS, COLOURS: COLOURS, PRODUCTS: PRODUCTS };')();
+      }).catch(function (e) {
+        if (e.status === 401 || e.status === 403 || e.status === 404) throw e;
+        console.warn('Reading data.js from GitHub failed, using the live site copy:', e.message);
+        return fetch('js/data.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (src) {
+          return new Function(src + '\n;return { SHOPS: SHOPS, COLOURS: COLOURS, PRODUCTS: PRODUCTS };')();
+        });
       });
   }
   function writeDataJS(d) {
@@ -121,7 +175,7 @@
       msg(done || '', 'ok');
       if (!d) { show('setup', true); return; }
       data = d; renderList(); show('list', true);
-    }).catch(function (e) { msg(e.message, 'err'); show('connect', true); });
+    }).catch(function (e) { msg(errText(e), 'err'); show('connect', true); });
   }
 
   $('c-save').onclick = function () {
@@ -151,7 +205,7 @@
       });
     }).then(function () {
       $('setup-status').textContent = ''; start('Website copied into GitHub. Now link Netlify to the repository (see the setup guide).');
-    }).catch(function (e) { btn.disabled = false; $('setup-status').textContent = ''; msg(e.message, 'err'); });
+    }).catch(function (e) { btn.disabled = false; $('setup-status').textContent = ''; msg(errText(e), 'err'); });
   };
 
   // ---------- list ----------
@@ -183,7 +237,7 @@
       return commit('Remove ' + p.id, [{ path: 'js/data.js', blob: new Blob([writeDataJS(next)]) }], paths);
     }).then(function () {
       data = next; renderList(); msg(p.id + ' deleted. The website updates in about a minute.', 'ok');
-    }).catch(function (e) { msg(e.message, 'err'); });
+    }).catch(function (e) { msg(errText(e), 'err'); });
   }
 
   // ---------- editor ----------
@@ -540,7 +594,7 @@
       .then(function () {
         data = next; btn.disabled = false; show('editor', false); renderList(); show('list', true);
         msg(id + (editing ? ' updated' : ' added') + '. The website updates in about a minute.', 'ok');
-      }).catch(function (e) { btn.disabled = false; msg(e.message, 'err'); });
+      }).catch(function (e) { btn.disabled = false; msg(errText(e), 'err'); });
   };
 
   start();
