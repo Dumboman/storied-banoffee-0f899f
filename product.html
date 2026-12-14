@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PHILLIZ</title>
+  <meta name="description" content="Browse PHILLIZ optical frames and sunglasses, then try them on at an optical shop near you in Singapore.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Jost:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <!-- 3D viewer (Google model-viewer, stored locally) -->
+  <script type="module" src="js/vendor/model-viewer.min.js"></script>
+</head>
+<body data-page="product">
+
+  <!-- ================= HEADER ================= -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-left">
+        <a href="index.html" class="logo">PHILLIZ</a>
+        <nav class="main-nav" aria-label="Main">
+          <a href="frames.html">Frames</a>
+          <a href="sunglasses.html">Sunglasses</a>
+          <a href="index.html#new-arrivals">New Arrivals</a>
+          <a href="about.html">About</a>
+        </nav>
+      </div>
+      <div class="header-right">
+        <button class="icon-btn" aria-label="Search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+        </button>
+        <button class="icon-btn" aria-label="Saved frames">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>
+        </button>
+        <a href="shops.html" class="btn btn-red">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+          Find a Shop
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container breadcrumb" id="breadcrumb"></div>
+
+    <div class="container">
+      <div class="product-layout">
+
+        <!-- Left: photos -->
+        <div>
+          <div class="gallery-main" id="gallery-main"></div>
+          <div class="gallery-thumbs" id="gallery-thumbs">
+            <button type="button" class="active" data-view="front">Front</button>
+            <button type="button" data-view="side">Side</button>
+            <button type="button" data-view="3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>3D</button>
+          </div>
+        </div>
+
+        <!-- Right: info (filled in by js/main.js) -->
+        <div class="product-info">
+          <span class="product-type" id="p-type"></span>
+          <h1 id="p-name"></h1>
+          <div class="product-code" id="p-code"></div>
+          <div class="product-price" id="p-price"></div>
+
+          <div>
+            <p style="margin: 0 0 10px; font-size: 14px"><b>Colour:</b> <span id="colour-name"></span></p>
+            <div class="swatches" id="product-swatches"></div>
+          </div>
+
+          <button class="btn btn-red" id="open-ar" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="4"/></svg>
+            Try it on with your camera
+          </button>
+          <a href="#shops" class="btn btn-outline">See which shops have it</a>
+
+          <dl class="specs" id="p-specs"></dl>
+        </div>
+
+      </div>
+    </div>
+
+    <section class="section shops-section" id="shops">
+      <div class="container">
+        <h2 class="section-title" id="shops-title">SHOPS THAT CARRY THIS</h2>
+        <p class="note">Stock changes often. WhatsApp the shop before you visit.</p>
+        <div class="area-filters">
+          <button class="active" data-area="all" type="button">All</button>
+          <button data-area="north" type="button">North</button>
+          <button data-area="east" type="button">East</button>
+          <button data-area="central" type="button">Central</button>
+          <button data-area="west" type="button">West</button>
+        </div>
+        <div class="shop-list" id="shop-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= AR TRY-ON POP-UP (mock) ================= -->
+  <div class="ar-modal" id="ar-modal" hidden>
+    <div class="ar-box tryon-box" role="dialog" aria-modal="true" aria-labelledby="ar-title">
+      <div class="tryon-head">
+        <div>
+          <span class="tryon-eyebrow">TRY ON</span>
+          <span class="tryon-title" id="ar-title">Try on</span>
+        </div>
+        <button class="icon-btn" id="close-ar" aria-label="Close try-on" type="button">
+          <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+        </button>
+      </div>
+
+      <div class="tryon-body">
+        <!-- Camera / photo -->
+        <div class="tryon-mirror" id="tryon-mirror">
+          <canvas id="stage" width="600" height="720" role="img" aria-label="Your face with the frame on it"></canvas>
+          <span class="tryon-live" id="faceTag">Sample face</span>
+          <div class="tryon-loading" id="tryon-loading">Loading try-on…</div>
+          <p class="tryon-msg" id="faceMsg" hidden></p>
+        </div>
+
+        <div class="tryon-side">
+          <div class="tryon-result" aria-live="polite">
+            <span class="fit-pill" id="vPill">Measuring</span>
+            <details class="tryon-more">
+              <summary>Size details</summary>
+              <p class="fit-vtext" id="vText">Look straight at the camera.</p>
+              <dl class="fit-nums">
+                <div><dt>Frame</dt><dd id="nFrame">–</dd></div>
+                <div><dt>Face</dt><dd id="nFace">–</dd></div>
+                <div><dt>Diff.</dt><dd id="nGap">–</dd></div>
+              </dl>
+              <label class="fit-field">Pupil distance (mm)
+                <input id="pd" type="number" min="50" max="75" step="0.5" value="63">
+                <small>63 mm is typical. Your optician's number is more accurate.</small>
+              </label>
+              <label class="fit-field">Frame height
+                <input id="lift" type="range" min="-30" max="30" value="0">
+              </label>
+              <label class="fit-check"><input id="guides" type="checkbox"> Show measurements</label>
+              <p class="fit-size" id="fit-size"></p>
+            </details>
+          </div>
+
+          <div class="myfit-save">
+            <button class="btn btn-navy" id="saveFit" type="button" disabled>Save my face size</button>
+            <p class="myfit-note" id="saveNote">Start the camera or use a photo to measure your face.</p>
+          </div>
+
+          <div class="tryon-colour">
+            <span id="ar-colour-name">Colour</span>
+            <div class="swatches" id="ar-swatches"></div>
+          </div>
+
+          <div class="tryon-actions">
+            <a href="#shops" class="btn btn-red" id="ar-to-shops">See which shops have it</a>
+            <div class="tryon-links">
+              <button id="liveBtn" type="button"><span id="liveLabel">Start camera</span></button>
+              <span aria-hidden="true">·</span>
+              <label class="fit-file">Use a photo<input id="facePick" type="file" accept="image/*"></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Try another frame without closing -->
+        <div class="tryon-strip">
+          <div class="tryon-strip-head"><span>Try another</span><a href="frames.html" id="ar-all">See all frames →</a></div>
+          <div class="tryon-thumbs" id="ar-thumbs"></div>
+        </div>
+
+        <p class="tryon-note">Nothing is recorded or uploaded. Fit is an estimate.</p>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-brand">
+        <a href="index.html" class="logo">PHILLIZ</a>
+        <span>Philliz Trading Pte Ltd, Singapore</span>
+      </div>
+      <div>
+        <h3>Browse</h3>
+        <ul>
+          <li><a href="frames.html">Frames</a></li>
+          <li><a href="sunglasses.html">Sunglasses</a></li>
+          <li><a href="index.html#new-arrivals">New Arrivals</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Help</h3>
+        <ul>
+          <li><a href="shops.html">Find a Shop</a></li>
+          <li><a href="#">Frame size guide</a></li>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

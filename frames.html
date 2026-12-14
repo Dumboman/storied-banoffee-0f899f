@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Frames — PHILLIZ</title>
+  <meta name="description" content="Browse PHILLIZ optical frames and sunglasses, then try them on at an optical shop near you in Singapore.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Jost:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="frame">
+
+  <!-- ================= HEADER ================= -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-left">
+        <a href="index.html" class="logo">PHILLIZ</a>
+        <nav class="main-nav" aria-label="Main">
+          <a href="frames.html" class="active">Frames</a>
+          <a href="sunglasses.html">Sunglasses</a>
+          <a href="index.html#new-arrivals">New Arrivals</a>
+          <a href="about.html">About</a>
+        </nav>
+      </div>
+      <div class="header-right">
+        <button class="icon-btn" aria-label="Search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+        </button>
+        <button class="icon-btn" aria-label="Saved frames">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>
+        </button>
+        <a href="shops.html" class="btn btn-red">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+          Find a Shop
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="sky-band">
+      <div class="container sky-band-inner">
+        <div class="sky-band-text">
+          <div class="crumb"><a href="index.html">Home</a> / Frames</div>
+          <div class="eyebrow">OPTICAL FRAMES · <span id="style-total"></span> STYLES</div>
+          <h1>FRAMES.</h1>
+          <p>Find your frame here, then try it on at a shop near you.</p>
+        </div>
+        <div class="face-picker">
+          <div class="face-title">NOT SURE WHAT SUITS YOU?</div>
+          <div class="face-buttons" id="face-buttons">
+            <button type="button" data-face="round" aria-pressed="false"><svg viewBox="0 0 44 52" aria-hidden="true"><path d="M22 4 A18 22 0 1 0 22.1 4 Z"/></svg>Round</button>
+            <button type="button" data-face="oval" aria-pressed="false"><svg viewBox="0 0 44 52" aria-hidden="true"><path d="M22 2 C34 2 40 14 40 26 C40 40 32 50 22 50 C12 50 4 40 4 26 C4 14 10 2 22 2 Z"/></svg>Oval</button>
+            <button type="button" data-face="square" aria-pressed="false"><svg viewBox="0 0 44 52" aria-hidden="true"><path d="M8 4 H36 Q40 4 40 8 V40 Q40 50 30 50 H14 Q4 50 4 40 V8 Q4 4 8 4 Z"/></svg>Square</button>
+            <button type="button" data-face="heart" aria-pressed="false"><svg viewBox="0 0 44 52" aria-hidden="true"><path d="M4 6 Q22 2 40 6 Q42 26 32 40 Q26 50 22 50 Q18 50 12 40 Q2 26 4 6 Z"/></svg>Heart</button>
+          </div>
+          <div class="face-hint">Tap your face shape to see frames that suit it.</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container listing">
+
+      <!-- ===== Left: sort + filters ===== -->
+      <aside class="filters" id="filters">
+        <button class="filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters-body">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
+          Filters
+        </button>
+
+        <div class="filters-body" id="filters-body">
+
+          <details class="filter-group" open>
+            <summary>Gender</summary>
+            <div class="filter-options">
+              <label><input type="checkbox" name="gender" value="men"> Men</label>
+              <label><input type="checkbox" name="gender" value="women"> Women</label>
+              <label><input type="checkbox" name="gender" value="unisex"> Unisex</label>
+            </div>
+          </details>
+          <details class="filter-group">
+            <summary>Frame Shape</summary>
+            <div class="filter-options">
+              <label><input type="checkbox" name="shape" value="round"> Round</label>
+              <label><input type="checkbox" name="shape" value="square"> Square</label>
+              <label><input type="checkbox" name="shape" value="rectangle"> Rectangle</label>
+              <label><input type="checkbox" name="shape" value="cat-eye"> Cat-eye</label>
+              <label><input type="checkbox" name="shape" value="aviator"> Aviator</label>
+            </div>
+          </details>
+          <details class="filter-group">
+            <summary>Frame Type</summary>
+            <div class="filter-options">
+              <label><input type="checkbox" name="rim" value="full"> Full rim</label>
+              <label><input type="checkbox" name="rim" value="half"> Half rim</label>
+              <label><input type="checkbox" name="rim" value="rimless"> Rimless</label>
+            </div>
+          </details>
+          <details class="filter-group">
+            <summary>Colour</summary>
+            <div class="filter-options">
+              <label><input type="checkbox" name="colour" value="Black"> Black</label>
+              <label><input type="checkbox" name="colour" value="Tortoise"> Tortoise</label>
+              <label><input type="checkbox" name="colour" value="Crystal Grey"> Crystal Grey</label>
+              <label><input type="checkbox" name="colour" value="Gold"> Gold</label>
+              <label><input type="checkbox" name="colour" value="Silver"> Silver</label>
+              <label><input type="checkbox" name="colour" value="Navy"> Navy</label>
+              <label><input type="checkbox" name="colour" value="Rose"> Rose</label>
+            </div>
+          </details>
+          <details class="filter-group">
+            <summary>Material</summary>
+            <div class="filter-options">
+              <label><input type="checkbox" name="material" value="acetate"> Acetate</label>
+              <label><input type="checkbox" name="material" value="titanium"> Titanium</label>
+              <label><input type="checkbox" name="material" value="metal"> Metal</label>
+            </div>
+          </details>
+
+          <button class="btn btn-outline clear-btn" id="clear-filters" type="button">Clear all</button>
+        </div>
+      </aside>
+
+      <!-- ===== Right: product grid (filled in by js/main.js) ===== -->
+      <section aria-label="Frames">
+        <div class="grid-toolbar">
+          <p class="result-count" id="result-count"></p>
+          <label class="sort">
+            <span>Sort by</span>
+            <select id="sort">
+              <option value="recommended">Recommended</option>
+              <option value="newest">Newest</option>
+              <option value="name">Name A–Z</option>
+              <option value="shops">Most shops</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid" id="product-grid"></div>
+        <p class="no-results" id="no-results" hidden>No frames match these filters. <button type="button" id="no-results-clear">Clear filters</button></p>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-brand">
+        <a href="index.html" class="logo">PHILLIZ</a>
+        <span>Philliz Trading Pte Ltd, Singapore</span>
+      </div>
+      <div>
+        <h3>Browse</h3>
+        <ul>
+          <li><a href="frames.html">Frames</a></li>
+          <li><a href="sunglasses.html">Sunglasses</a></li>
+          <li><a href="index.html#new-arrivals">New Arrivals</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Help</h3>
+        <ul>
+          <li><a href="shops.html">Find a Shop</a></li>
+          <li><a href="#">Frame size guide</a></li>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

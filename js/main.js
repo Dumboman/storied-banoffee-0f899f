@@ -1,0 +1,686 @@
+// =========================================================
+// PHILLIZ — builds the pages from js/data.js
+// Each page's <body> has data-page="home | frame | sunglasses | product | shops"
+// =========================================================
+
+var page = document.body.dataset.page;
+var params = new URLSearchParams(window.location.search);
+
+// ---------- Small helpers ----------
+function $(id) { return document.getElementById(id); }
+
+function findShop(id) {
+  return SHOPS.find(function (s) { return s.id === id; });
+}
+
+function cap(word) {
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+// ---------- MY FIT: the customer's face width, saved on this device only ----------
+// Measured once in the try-on (camera or photo). Only the number is kept — no photo, no account.
+var BEST_FIT_ON = false;   // "Find the best fit" is switched OFF while we rethink it. true = turn it on.
+var MYFIT_KEY = 'philliz-fit';
+var MYFIT_GOOD = 6, MYFIT_OK = 12;   // mm: within 6 = fits, within 12 = a little off
+function myFit() {
+  if (!BEST_FIT_ON) return null;
+  try { var f = JSON.parse(localStorage.getItem(MYFIT_KEY)); return f && f.face > 100 && f.face < 190 ? f : null; }
+  catch (e) { return null; }
+}
+function saveMyFit(faceMm, pd) {
+  try { localStorage.setItem(MYFIT_KEY, JSON.stringify({ face: Math.round(faceMm), pd: pd, date: Date.now() })); }
+  catch (e) { return false; }
+  window.dispatchEvent(new Event('myfitchange')); return true;
+}
+function forgetMyFit() {
+  try { localStorage.removeItem(MYFIT_KEY); } catch (e) {}
+  window.dispatchEvent(new Event('myfitchange'));
+}
+function frameSize(p) {
+  if (p.fit) return p.fit;
+  var m = /(\d+)\D+(\d+)\D+(\d+)/.exec(p.size || '');
+  return m ? { lens: +m[1], bridge: +m[2], temple: +m[3] } : null;
+}
+function frameWidth(p) { var s = frameSize(p); return s ? 2 * s.lens + s.bridge + 14 : null; }   // +14 mm for the end pieces
+// { gap, abs, cls: good | warn | bad, label } or null if not measured
+function fitFor(p) {
+  var f = myFit(), w = frameWidth(p); if (!f || !w) return null;
+  var gap = w - f.face, a = Math.abs(gap), wide = gap > 0;
+  return { gap: gap, abs: Math.round(a), cls: a <= MYFIT_GOOD ? 'good' : a <= MYFIT_OK ? 'warn' : 'bad',
+    label: a <= MYFIT_GOOD ? 'Fits you' : a <= MYFIT_OK ? (wide ? 'A little wide' : 'A little narrow') : (wide ? 'Too wide' : 'Too narrow') };
+}
+
+// ---------- Frame drawing (used until you add real photos) ----------
+// Draws a front view: rims in the frame colour, tinted lenses, bridge, hinges.
+var LENS_SHAPES = {
+  'round':     'M80 16 A46 46 0 1 0 80.1 16 Z',
+  'square':    'M38 24 H124 Q136 24 136 36 V86 Q136 100 122 100 H38 Q26 100 26 86 V36 Q26 24 38 24 Z',
+  'cat-eye':   'M24 32 Q40 14 92 22 L130 28 Q140 32 136 56 Q128 98 80 98 Q34 96 28 62 Z',
+  'aviator':   'M30 30 Q80 20 132 30 Q140 34 134 60 Q122 106 78 102 Q34 98 28 56 Z',
+  'rectangle': 'M34 34 H126 Q136 34 136 44 V82 Q136 92 126 92 H34 Q24 92 24 82 V44 Q24 34 34 34 Z'
+};
+var GRADIENTS = {
+  'Black':        ['#2A2A2A', '#121212', '#2E2E2E'],
+  'Tortoise':     ['#2B170B', '#8A5A2B', '#C98A4B'],
+  'Navy':         ['#2C4C82', '#1F3A68', '#132649'],
+  'Gold':         ['#E6CB7A', '#B8913C', '#E9D28E'],
+  'Silver':       ['#D3D8DD', '#9AA3AD', '#D6DBE0'],
+  'Crystal Grey': ['#C3CAD2', '#9AA3AD', '#C8CED5'],
+  'Rose':         ['#E8B9B0', '#C98F86', '#EBC4BC'],
+  'Smoke Crystal': ['#8A7A64', '#5E5142', '#9C8C74']
+};
+var drawCount = 0;
+
+function frameSVG(product, colourName) {
+  var id = 'grad' + (drawCount++);
+  var g = GRADIENTS[colourName] || GRADIENTS['Black'];
+  var lens = LENS_SHAPES[product.shape] || LENS_SHAPES['round'];
+  var metal = product.material === 'metal' || product.material === 'titanium';
+  var round = product.shape === 'round';
+  var rimW = metal ? 3.5 : 10;
+  var barW = metal ? 3 : 9;
+  var bridge = round ? 'M122 52 Q150 38 178 52' : (metal ? 'M136 38 Q150 28 164 38 M136 52 Q150 46 164 52' : 'M136 44 Q150 34 164 44');
+  var hinges = round ? 'M36 48 L12 44 M264 48 L288 44' : 'M26 38 L8 36 M274 38 L292 36';
+  var tint = product.type === 'sunglasses' ? 'fill="#1E2A36" opacity="0.82"' : 'fill="#CFDCE6" opacity="0.35"';
+  var mirror = 'transform="translate(300 0) scale(-1 1)"';
+  var stroke = 'fill="none" stroke="url(#' + id + ')" stroke-width="' + rimW + '" stroke-linejoin="round"';
+
+  return '<svg class="frame-svg" viewBox="0 0 300 120" aria-hidden="true">' +
+    '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="' + g[0] + '"/><stop offset="0.45" stop-color="' + g[1] + '"/><stop offset="1" stop-color="' + g[2] + '"/>' +
+    '</linearGradient></defs>' +
+    '<ellipse cx="150" cy="113" rx="118" ry="4" fill="#0B2A5B" opacity="0.07"/>' +
+    '<path d="' + lens + '" ' + tint + '/><path d="' + lens + '" ' + tint + ' ' + mirror + '/>' +
+    '<path d="' + lens + '" ' + stroke + '/><path d="' + lens + '" ' + stroke + ' ' + mirror + '/>' +
+    '<path d="' + bridge + '" fill="none" stroke="url(#' + id + ')" stroke-width="' + barW + '" stroke-linecap="round"/>' +
+    '<path d="' + hinges + '" stroke="url(#' + id + ')" stroke-width="' + barW + '" stroke-linecap="round"/>' +
+    '<path d="M32 36 Q42 30 58 30" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.5" stroke-linecap="round"/>' +
+  '</svg>';
+}
+
+// Photos for one colour: { front, side, model3d } (any can be missing)
+function photosFor(product, colourName) {
+  return (product.photos && product.photos[colourName]) || {};
+}
+
+// Any .glb for this product: the colour's own, else the first one found
+function modelFor(product, colourName) {
+  var own = photosFor(product, colourName).model3d;
+  if (own) return own;
+  var all = product.photos || {};
+  for (var c in all) { if (all[c].model3d) return all[c].model3d; }
+  return '';
+}
+
+function photoOrDrawing(product, colourName) {
+  var front = photosFor(product, colourName).front;
+  if (front) {
+    return '<img src="' + front + '" alt="' + product.name + ', ' + colourName + ', front">';
+  }
+  if (product.photo) {
+    return '<img src="' + product.photo + '" alt="' + product.name + ', ' + colourName + '">';
+  }
+  return frameSVG(product, colourName);
+}
+
+var ICON_HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>';
+var ICON_AR    = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="4"/></svg>';
+var ICON_PIN   = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
+
+// ---------- One product card (used on home, frames, sunglasses) ----------
+function cardHTML(p) {
+  var link = 'product.html?id=' + p.id;
+  var dots = p.colours.map(function (c) {
+    return '<span class="dot" style="background:' + COLOURS[c] + '" title="' + c + '"></span>';
+  }).join('');
+  var shopCount = p.shops.length + (p.shops.length === 1 ? ' shop' : ' shops');
+  var detail = cap(p.shape) + ' · ' + (p.type === 'sunglasses' ? (p.polarised ? 'Polarised' : cap(p.material)) : cap(p.material));
+
+  return '' +
+    '<article class="card">' +
+      '<div class="card-photo">' +
+        '<a href="' + link + '" class="card-photo-link' + (photosFor(p, p.colours[0]).side ? ' has-side' : '') + '" aria-label="' + p.name + '">' +
+          photoOrDrawing(p, p.colours[0]) +
+          (photosFor(p, p.colours[0]).side ? '<img class="card-side" src="' + photosFor(p, p.colours[0]).side + '" alt="">' : '') +
+        '</a>' +
+        '<div class="card-badges">' +
+          (p.isNew ? '<span class="badge-new">NEW</span>' : '') +
+          (fitFor(p) && fitFor(p).cls === 'good' ? '<span class="badge-fit">FITS YOU</span>' : '') +
+        '</div>' +
+        '<div class="card-icons">' +
+          '<a href="' + link + '#try-on" class="icon-btn" aria-label="Try on ' + p.name + '">' + ICON_AR + '</a>' +
+          '<button class="icon-btn save-btn" type="button" aria-label="Save ' + p.name + '">' + ICON_HEART + '</button>' +
+        '</div>' +
+        '<div class="card-dots">' + dots + '</div>' +
+      '</div>' +
+      '<div class="card-body">' +
+        '<div class="card-title"><a href="' + link + '" class="card-name">' + p.name + '</a><span class="card-code">' + p.id + '</span></div>' +
+        '<span class="card-detail">' + detail + '</span>' +
+        '<span class="card-shops">' + ICON_PIN + 'At ' + shopCount + '</span>' +
+      '</div>' +
+    '</article>';
+}
+
+// Wide sky tile placed inside the grid after the first row
+var FEATURE_TILE = '' +
+  '<a href="shops.html" class="feature-tile">' +
+    '<div><div class="feature-title">TRY THEM ON IN PERSON.</div>' +
+    '<div class="feature-text">Every style here is at optical shops across Singapore.</div></div>' +
+    '<span class="btn btn-red">Find a Shop →</span>' +
+  '</a>';
+
+// Heart buttons (works for cards added later too)
+document.addEventListener('click', function (e) {
+  var btn = e.target.closest('.save-btn');
+  if (btn) btn.classList.toggle('saved');
+});
+
+
+// =========================================================
+// HOME — "New arrivals" grid
+// =========================================================
+if (page === 'home') {
+  var newOnes = PRODUCTS.filter(function (p) { return p.isNew; }).slice(0, 4);
+  $('new-grid').innerHTML = newOnes.map(cardHTML).join('');
+}
+
+
+// =========================================================
+// FRAMES / SUNGLASSES — listing with filters + sort
+// =========================================================
+if (page === 'frame' || page === 'sunglasses') {
+  var items = PRODUCTS.filter(function (p) { return p.type === page; });
+  var grid = $('product-grid');
+  $('style-total').textContent = items.length;
+
+  // Which frame shapes suit each face shape — edit to match your advice
+  var FACE_SUITS = {
+    round:  ['square', 'rectangle', 'cat-eye'],
+    oval:   ['round', 'square', 'rectangle', 'cat-eye', 'aviator'],
+    square: ['round', 'aviator', 'cat-eye'],
+    heart:  ['round', 'aviator', 'rectangle']
+  };
+  var face = null;   // currently chosen face shape
+
+  // Read ticked boxes → { gender: ['men'], shape: ['round', 'square'], ... }
+  function getFilters() {
+    var chosen = {};
+    document.querySelectorAll('.filter-options input:checked').forEach(function (box) {
+      (chosen[box.name] = chosen[box.name] || []).push(box.value);
+    });
+    return chosen;
+  }
+
+  function matches(p, chosen) {
+    return Object.keys(chosen).every(function (key) {
+      var wanted = chosen[key];
+      if (key === 'colour')    return p.colours.some(function (c) { return wanted.includes(c); });
+      if (key === 'polarised') return wanted.includes(p.polarised ? 'yes' : 'no');
+      if (key === 'gender')    return wanted.includes(p.gender) || p.gender === 'unisex';
+      return wanted.includes(p[key]);
+    });
+  }
+
+  function sortList(list, how) {
+    var copy = list.slice();
+    if (how === 'newest') copy.sort(function (a, b) { return b.isNew - a.isNew; });
+    if (how === 'name')   copy.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    if (how === 'shops')  copy.sort(function (a, b) { return b.shops.length - a.shops.length; });
+    if (how === 'fit' && myFit()) copy.sort(function (a, b) {
+      var fa = fitFor(a), fb = fitFor(b);
+      return (fa ? fa.abs : 999) - (fb ? fb.abs : 999);
+    });
+    return copy;
+  }
+
+  function render() {
+    var shown = items.filter(function (p) {
+      return matches(p, getFilters()) && (!face || FACE_SUITS[face].includes(p.shape));
+    });
+    shown = sortList(shown, $('sort').value);
+    var cards = shown.map(cardHTML);
+    if (cards.length > 3) cards.splice(3, 0, FEATURE_TILE);
+    grid.innerHTML = cards.join('');
+    $('result-count').textContent = 'Showing ' + shown.length + ' of ' + items.length + ' styles' + (face ? ' for a ' + face + ' face' : '');
+    $('no-results').hidden = shown.length > 0;
+  }
+
+  function clearAll() {
+    document.querySelectorAll('.filter-options input').forEach(function (box) { box.checked = false; });
+    setFace(null);
+  }
+
+  // Face-shape buttons in the sky band (tap again to turn off)
+  function setFace(value) {
+    face = value;
+    document.querySelectorAll('#face-buttons button').forEach(function (b) {
+      var on = b.dataset.face === face;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on);
+    });
+    render();
+  }
+  document.querySelectorAll('#face-buttons button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      setFace(face === b.dataset.face ? null : b.dataset.face);
+      $('product-grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  // Links like frames.html?gender=men or ?sort=newest pre-select filters
+  params.forEach(function (value, key) {
+    if (key === 'sort') { $('sort').value = value; return; }
+    var box = document.querySelector('.filter-options input[name="' + key + '"][value="' + value + '"]');
+    if (box) { box.checked = true; box.closest('details').open = true; }
+  });
+
+  document.querySelectorAll('.filter-options input').forEach(function (box) { box.addEventListener('change', render); });
+  $('sort').addEventListener('change', render);
+  $('clear-filters').addEventListener('click', clearAll);
+  $('no-results-clear').addEventListener('click', clearAll);
+
+  // Phone: show / hide filters
+  $('filters-toggle').addEventListener('click', function () {
+    var box = $('filters');
+    var open = box.classList.toggle('open');
+    this.setAttribute('aria-expanded', open);
+  });
+
+  if (BEST_FIT_ON) {
+  // ---- Best fit: bar above the grid + "Best fit for me" sort ----
+  var fitBar = document.createElement('div');
+  fitBar.className = 'myfit-bar'; fitBar.id = 'myfit-bar';
+  document.querySelector('.grid-toolbar').before(fitBar);
+  var listFile = page === 'sunglasses' ? 'sunglasses.html' : 'frames.html';
+  var fitOption = document.createElement('option');
+  fitOption.value = 'fit'; fitOption.textContent = 'Best fit for me';
+
+  function renderFitBar() {
+    var f = myFit();
+    if (!f) {
+      if (fitOption.parentNode) fitOption.remove();
+      if ($('sort').value === 'fit') $('sort').value = 'recommended';
+      fitBar.innerHTML =
+        '<div class="myfit-text"><b>Not sure of your size?</b> Measure your face once and we\'ll show which ' + (page === 'sunglasses' ? 'sunglasses' : 'frames') + ' fit you.</div>' +
+        '<a class="btn btn-red" href="fit.html?measure=1&back=' + listFile + '">Measure my face</a>';
+      return;
+    }
+    if (!fitOption.parentNode) $('sort').insertBefore(fitOption, $('sort').options[1] || null);
+    var fits = items.filter(function (p) { var r = fitFor(p); return r && r.cls === 'good'; }).length;
+    fitBar.innerHTML =
+      '<div class="myfit-text"><b>Your face: ' + f.face + ' mm wide.</b> ' + fits + (fits === 1 ? ' style fits' : ' styles fit') + ' you.</div>' +
+      '<div class="myfit-links"><a href="fit.html?measure=1&back=' + listFile + '">Measure again</a>' +
+      '<button type="button" id="myfit-forget">Forget my size</button></div>';
+    $('myfit-forget').addEventListener('click', forgetMyFit);
+  }
+  renderFitBar();
+  if (myFit() && !params.get('sort')) $('sort').value = 'fit';
+  if (params.get('sort') === 'fit' && myFit()) $('sort').value = 'fit';
+  window.addEventListener('myfitchange', function () { renderFitBar(); render(); });
+  window.addEventListener('storage', function (e) { if (e.key === MYFIT_KEY) { renderFitBar(); render(); } });
+
+  }
+
+  render();
+}
+
+
+// =========================================================
+// SHOP CARDS (product page + shops page)
+// =========================================================
+function shopCardHTML(s) {
+  return '' +
+    '<article class="shop-card" data-area="' + s.area + '">' +
+      '<h3>' + s.name + '</h3>' +
+      '<span>' + cap(s.area) + ' · ' + s.address + '</span>' +
+      '<span>' + s.hours + ' · ' + s.phone + '</span>' +
+      '<div class="actions"><a href="' + s.maps + '">Directions</a><a href="https://wa.me/' + s.whatsapp + '">WhatsApp</a></div>' +
+    '</article>';
+}
+
+function renderShops(list) {
+  $('shop-list').innerHTML = list.map(shopCardHTML).join('');
+}
+
+// Area filter buttons
+document.querySelectorAll('.area-filters button').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var area = btn.dataset.area;
+    document.querySelectorAll('.area-filters button').forEach(function (b) { b.classList.toggle('active', b === btn); });
+    document.querySelectorAll('.shop-card').forEach(function (card) {
+      card.hidden = !(area === 'all' || card.dataset.area === area);
+    });
+  });
+});
+
+if (page === 'shops') {
+  renderShops(SHOPS);
+}
+
+
+// =========================================================
+// PRODUCT — one template for every model: product.html?id=PZ1001
+// =========================================================
+if (page === 'product') {
+  var product = PRODUCTS.find(function (p) { return p.id === params.get('id'); }) || PRODUCTS[0];
+  var isSun = product.type === 'sunglasses';
+  var listPage = isSun ? 'sunglasses.html' : 'frames.html';
+  var listName = isSun ? 'Sunglasses' : 'Frames';
+
+  document.title = product.name + ' — PHILLIZ';
+  $('breadcrumb').innerHTML = '<a href="index.html">Home</a> / <a href="' + listPage + '">' + listName + '</a> / ' + product.name;
+  $('p-type').textContent = isSun ? 'SUNGLASSES' : 'OPTICAL FRAME';
+  $('p-name').textContent = product.name;
+  $('p-code').textContent = product.id;
+  $('p-price').textContent = product.price;
+  $('shops-title').textContent = 'SHOPS THAT CARRY ' + product.name.toUpperCase();
+
+  // highlight the right header tab
+  document.querySelectorAll('.main-nav a').forEach(function (a) {
+    a.classList.toggle('active', a.getAttribute('href') === listPage);
+  });
+
+  // specs
+  var specs = [
+    ['Size', product.size],
+    ['Shape', cap(product.shape)],
+    [isSun ? 'Lens' : 'Frame type', isSun ? (product.polarised ? 'Polarised' : 'Non-polarised') : cap(product.rim) + ' rim'],
+    ['Material', cap(product.material)],
+    ['Fits', product.fits]
+  ];
+  $('p-specs').innerHTML = specs.map(function (row) { return '<dt>' + row[0] + '</dt><dd>' + row[1] + '</dd>'; }).join('') +
+    (BEST_FIT_ON ? '<dt>Your fit</dt><dd id="p-myfit"></dd>' : '');
+
+  // "Your fit" line — uses the saved face width, if any
+  function renderMyFit() {
+    var r = fitFor(product), box = $('p-myfit');
+    if (!r) { box.innerHTML = '<button type="button" class="link-btn" id="measure-me">Measure my face</button>'; $('measure-me').addEventListener('click', function () { openAR(); }); return; }
+    box.innerHTML = '<span class="fit-dot ' + r.cls + '"></span>' + r.label +
+      (r.cls === 'good' ? '' : ' · ' + r.abs + ' mm ' + (r.gap > 0 ? 'wider' : 'narrower'));
+  }
+  if (BEST_FIT_ON) { renderMyFit(); window.addEventListener('myfitchange', renderMyFit); }
+
+  // colour swatches (same in page + AR pop-up)
+  var swatches = product.colours.map(function (c, i) {
+    return '<button class="swatch' + (i === 0 ? ' active' : '') + '" type="button" data-name="' + c + '" aria-label="' + c + '">' +
+      '<span style="background:' + COLOURS[c] + '"></span></button>';
+  }).join('');
+  $('product-swatches').innerHTML = swatches;
+
+  // ---- Gallery: Front / Side / 3D ----
+  var currentColour = product.colours[0];
+  var currentView = 'front';
+
+  function sideHTML(name) {
+    var side = photosFor(product, name).side;
+    if (side) return '<img src="' + side + '" alt="' + product.name + ', ' + name + ', side">';
+    return '<div class="gallery-placeholder">' + frameSVG(product, name) + '<span>[ Side photo ]</span></div>';
+  }
+
+  function modelHTML(name) {
+    var src = modelFor(product, name);
+    if (!src) {
+      return '<div class="gallery-placeholder"><svg class="spin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>' +
+        '<span>[ 3D model coming soon ]</span></div>';
+    }
+    return '<model-viewer src="' + src + '" alt="3D view of ' + product.name + '" camera-controls auto-rotate ' +
+      'auto-rotate-delay="0" rotation-per-second="20deg" camera-orbit="20deg 80deg auto" shadow-intensity="1" exposure="1.1" ' +
+      'ar ar-modes="webxr scene-viewer quick-look" interaction-prompt="auto">' +
+      '<button slot="ar-button" class="btn btn-white ar-place-btn" type="button">View in your space</button>' +
+      '</model-viewer><span class="gallery-hint">Drag to turn · pinch to zoom</span>';
+  }
+
+  function renderGallery() {
+    var box = $('gallery-main');
+    box.classList.toggle('is-3d', currentView === '3d');
+    if (currentView === 'front') box.innerHTML = photoOrDrawing(product, currentColour);
+    if (currentView === 'side')  box.innerHTML = sideHTML(currentColour);
+    if (currentView === '3d')    box.innerHTML = modelHTML(currentColour);
+    document.querySelectorAll('#gallery-thumbs button').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.view === currentView);
+    });
+  }
+
+  document.querySelectorAll('#gallery-thumbs button').forEach(function (b) {
+    b.addEventListener('click', function () { currentView = b.dataset.view; renderGallery(); });
+  });
+
+  function pickColour(name) {
+    document.querySelectorAll('#product-swatches .swatch').forEach(function (s) { s.classList.toggle('active', s.dataset.name === name); });
+    $('colour-name').textContent = name;
+    currentColour = name;
+    renderGallery();
+    if (tryP === product) { tryColour = name; renderTryOnInfo(); if (window.fitSetColour && modal && !modal.hidden) window.fitSetColour(name); }
+  }
+  document.querySelectorAll('#product-swatches .swatch').forEach(function (s) {
+    s.addEventListener('click', function () { pickColour(s.dataset.name); });
+  });
+  pickColour(product.colours[0]);
+
+  // shops that carry it
+  renderShops(product.shops.map(findShop).filter(Boolean));
+
+  // ---- Try-on pop-up (the face scanner only loads when it is opened) ----
+  var modal = $('ar-modal');
+  var tryonLoaded = null;
+  function loadScript(src) {
+    return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
+  }
+  function loadTryOn() {
+    return tryonLoaded || (tryonLoaded = loadScript('js/vendor/face-api.js')
+      .then(function () { return loadScript('js/vendor/face-models.js'); })
+      .then(function () { return loadScript('js/fit.js'); }));
+  }
+  // ---- Try-on pop-up: the frame being tried can change ("Try another") without closing ----
+  var tryP = product, tryColour = product.colours[0];
+
+  function renderTryOnInfo() {
+    $('ar-title').textContent = tryP.name + ' · ' + tryColour;
+    $('ar-colour-name').textContent = 'Colour · ' + tryColour;
+    $('ar-swatches').innerHTML = tryP.colours.map(function (c) {
+      return '<button class="swatch' + (c === tryColour ? ' active' : '') + '" type="button" data-name="' + c + '" aria-label="' + c + '">' +
+        '<span style="background:' + COLOURS[c] + '"></span></button>';
+    }).join('');
+    $('ar-swatches').querySelectorAll('.swatch').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (tryP === product) { pickColour(b.dataset.name); return; }   // same frame as the page: keep the page in step
+        tryColour = b.dataset.name; renderTryOnInfo();
+        if (window.fitSetColour) window.fitSetColour(tryColour);
+      });
+    });
+    // shops button: this page's shop list, or the other frame's page
+    $('ar-to-shops').href = tryP === product ? '#shops' : 'product.html?id=' + tryP.id + '#shops';
+    renderThumbs();
+  }
+
+  // same type first: real frames (with photos), then the rest — up to 8
+  var tryList = PRODUCTS.filter(function (p) { return p.type === product.type; })
+    .sort(function (a, b) { return (photosFor(b, b.colours[0]).front ? 1 : 0) - (photosFor(a, a.colours[0]).front ? 1 : 0); });
+  tryList = [product].concat(tryList.filter(function (p) { return p !== product; })).slice(0, 8);
+  $('ar-all').href = isSun ? 'sunglasses.html' : 'frames.html';
+  $('ar-all').textContent = 'See all ' + (isSun ? 'sunglasses' : 'frames') + ' →';
+
+  function renderThumbs() {
+    $('ar-thumbs').innerHTML = tryList.map(function (p) {
+      return '<button type="button" class="tryon-thumb' + (p === tryP ? ' active' : '') + '" data-id="' + p.id + '" aria-label="Try on ' + p.name + '">' +
+        '<span class="tryon-thumb-img">' + photoOrDrawing(p, p.colours[0]) + '</span><span class="tryon-thumb-code">' + p.id + '</span></button>';
+    }).join('');
+    $('ar-thumbs').querySelectorAll('.tryon-thumb').forEach(function (b) {
+      b.addEventListener('click', function () {
+        tryP = PRODUCTS.find(function (p) { return p.id === b.dataset.id; });
+        tryColour = tryP === product ? currentColour : tryP.colours[0];
+        renderTryOnInfo();
+        if (window.fitOpen) window.fitOpen(tryP.id, tryColour, false);   // keeps the camera running
+      });
+    });
+  }
+
+  function openAR() {
+    modal.hidden = false;
+    document.body.classList.add('no-scroll');
+    tryP = product; tryColour = currentColour;
+    renderTryOnInfo();
+    $('tryon-loading').hidden = false;
+    loadTryOn().then(function () {
+      $('tryon-loading').hidden = true;
+      window.fitOpen(product.id, currentColour, true);     // true = start the camera straight away
+    }).catch(function () {
+      $('tryon-loading').textContent = 'Try-on could not load. Check your connection and try again.';
+    });
+  }
+  function closeAR() {
+    modal.hidden = true;
+    document.body.classList.remove('no-scroll');
+    if (window.fitClose) window.fitClose();                 // turns the camera off
+  }
+  $('open-ar').addEventListener('click', openAR);
+  $('close-ar').addEventListener('click', closeAR);
+  $('ar-to-shops').addEventListener('click', function () { if (tryP === product) closeAR(); });
+  modal.addEventListener('click', function (e) { if (e.target === modal) closeAR(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) closeAR(); });
+  if (window.location.hash === '#try-on') openAR();     // try-on icon on a card opens it straight away
+}
+
+
+// =========================================================
+// SEARCH — panel under the header, works on every page
+// Searches name, model code, type, shape, colour, material, rim, lens.
+// "round black" = must match BOTH words.
+// =========================================================
+var POPULAR = ['Round', 'Tortoise', 'Titanium', 'Cat-eye', 'Sunglasses', 'Polarised'];
+
+(function setupSearch() {
+  var openBtn = document.querySelector('.header-right [aria-label="Search"]');
+  var header  = document.querySelector('.site-header');
+  if (!openBtn || !header) return;
+
+  // Build the panel once
+  var panel = document.createElement('div');
+  panel.className = 'search-panel';
+  panel.hidden = true;
+  panel.innerHTML =
+    '<div class="search-box" role="dialog" aria-label="Search">' +
+      '<div class="container search-inner">' +
+        '<div class="search-field">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>' +
+          '<label for="search-input" class="sr-only">Search</label>' +
+          '<input id="search-input" type="search" autocomplete="off" placeholder="Search frames, colours, model code…">' +
+          '<span class="search-esc">Esc to close</span>' +
+          '<button type="button" class="icon-btn" id="search-close" aria-label="Close search">' +
+            '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>' +
+          '</button>' +
+        '</div>' +
+        '<div id="search-body"></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="search-dim" id="search-dim"></div>';
+  header.insertAdjacentElement('afterend', panel);
+
+  var input = $('search-input');
+  var body  = $('search-body');
+  var showAll = false;
+
+  // Each product's searchable fields, with a label used for the yellow "why it matched" tag
+  function fields(p) {
+    var list = [
+      { text: p.name, tag: p.name },
+      { text: p.id, tag: p.id },
+      { text: p.type === 'sunglasses' ? 'sunglasses sun shades' : 'frame frames optical glasses spectacles', tag: p.type === 'sunglasses' ? 'Sunglasses' : 'Frame' },
+      { text: p.shape, tag: cap(p.shape) },
+      { text: p.material, tag: cap(p.material) },
+      { text: p.gender, tag: cap(p.gender) }
+    ];
+    p.colours.forEach(function (c) { list.push({ text: c, tag: c }); });
+    if (p.rim) list.push({ text: p.rim + ' rim ' + (p.rim === 'rimless' ? 'rimless' : ''), tag: cap(p.rim) + ' rim' });
+    if (p.polarised) list.push({ text: 'polarised polarized', tag: 'Polarised' });
+    return list;
+  }
+
+  // Returns the tag of the first word's match, or null if any word doesn't match
+  function matchProduct(p, words) {
+    var f = fields(p), firstTag = null;
+    for (var i = 0; i < words.length; i++) {
+      var hit = f.find(function (x) { return x.text.toLowerCase().indexOf(words[i]) !== -1; });
+      if (!hit) return null;
+      if (!firstTag) firstTag = hit.tag;
+    }
+    return firstTag;
+  }
+
+  function chipsHTML(label) {
+    return '<div class="search-chips"><span class="search-label">' + label + '</span><div>' +
+      POPULAR.map(function (w) { return '<button type="button" class="search-chip">' + w + '</button>'; }).join('') +
+      '</div></div>';
+  }
+
+  function resultHTML(p, tag) {
+    var count = p.shops.length + (p.shops.length === 1 ? ' shop' : ' shops');
+    var desc = cap(p.shape) + ' · ' + (p.type === 'sunglasses' ? 'Sunglasses' : cap(p.material));
+    return '<a class="search-result" href="product.html?id=' + p.id + '">' +
+      '<span class="search-thumb">' + photoOrDrawing(p, p.colours.indexOf(tag) !== -1 ? tag : p.colours[0]) + '</span>' +
+      '<span class="search-info"><b>' + p.name + '</b><small>' + p.id + ' · ' + desc + '</small></span>' +
+      '<span class="search-tag">' + tag + '</span>' +
+      '<span class="search-shops">At ' + count + '</span>' +
+    '</a>';
+  }
+
+  function render() {
+    var q = input.value.trim().toLowerCase();
+    if (!q) { body.innerHTML = chipsHTML('POPULAR'); return; }
+
+    var words = q.split(/\s+/);
+    var hits = [];
+    PRODUCTS.forEach(function (p) {
+      var tag = matchProduct(p, words);
+      if (tag) hits.push({ p: p, tag: tag });
+    });
+
+    if (!hits.length) {
+      var safe = input.value.replace(/[<>&"]/g, '');
+      body.innerHTML =
+        '<div class="search-empty"><h3>No frames match "' + safe + '".</h3>' +
+        '<p>Try fewer words, a colour, a shape or a model code like PZ1004.</p>' +
+        '<a href="frames.html" class="btn btn-red">Browse all frames</a></div>' + chipsHTML('TRY INSTEAD');
+      return;
+    }
+
+    var shown = showAll ? hits : hits.slice(0, 5);
+    body.innerHTML =
+      '<span class="search-label">' + hits.length + (hits.length === 1 ? ' RESULT' : ' RESULTS') + '</span>' +
+      '<div class="search-results">' + shown.map(function (h) { return resultHTML(h.p, h.tag); }).join('') + '</div>' +
+      (hits.length > shown.length ? '<button type="button" class="search-more" id="search-more">See all ' + hits.length + ' results →</button>' : '');
+  }
+
+  function open() {
+    panel.hidden = false;
+    openBtn.classList.add('is-open');
+    showAll = false;
+    render();
+    input.focus();
+  }
+  function close() {
+    panel.hidden = true;
+    openBtn.classList.remove('is-open');
+  }
+
+  openBtn.addEventListener('click', function () { panel.hidden ? open() : close(); });
+  $('search-close').addEventListener('click', close);
+  $('search-dim').addEventListener('click', close);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) close(); });
+  input.addEventListener('input', function () { showAll = false; render(); });
+
+  body.addEventListener('click', function (e) {
+    var chip = e.target.closest('.search-chip');
+    if (chip) { input.value = chip.textContent; showAll = false; render(); input.focus(); }
+    if (e.target.id === 'search-more') { showAll = true; render(); }
+  });
+})();
+
+// Keep the search panel just under the header (header height differs on phones)
+(function () {
+  var h = document.querySelector('.site-header');
+  function setH() { if (h) document.documentElement.style.setProperty('--header-h', h.getBoundingClientRect().bottom + 'px'); }
+  window.addEventListener('resize', setH);
+  window.addEventListener('scroll', setH);
+  setH();
+})();

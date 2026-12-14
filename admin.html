@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin — PHILLIZ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Jost:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/vendor/model-viewer.min.js"></script>
+  <style>
+    body { background: #F4F7FA; }
+    .adm-head { background: var(--navy); color: var(--white); }
+    .adm-head .container { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .adm-head .logo { color: var(--white); }
+    .adm-head small { font-size: 12px; letter-spacing: 2px; opacity: .7; margin-left: 10px; }
+    .adm-head a, .adm-head button { color: var(--white); font-size: 14px; }
+    .adm-main { padding: 32px 0 80px; }
+    .adm-card { background: var(--white); border: 1px solid var(--line); padding: 24px; margin-bottom: 24px; }
+    .adm-card h2 { font-family: var(--font-brand); font-size: 22px; margin: 0 0 6px; }
+    .adm-card > p { margin: 0 0 16px; color: var(--slate); font-size: 14px; }
+    .adm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px 18px; }
+    .adm-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+    .adm-field input, .adm-field select { font: inherit; font-weight: 400; font-size: 15px; padding: 10px 12px; border: 1px solid #C5D2DF; background: var(--white); color: var(--navy); }
+    .adm-field small { font-weight: 400; color: var(--slate); }
+    .adm-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .adm-msg { padding: 12px 14px; font-size: 14px; margin: 0 0 16px; }
+    .adm-msg.ok { background: #DCEFE3; color: #17693F; }
+    .adm-msg.err { background: #F7DFDB; color: #A02C23; }
+    .adm-msg.info { background: var(--sky-light); color: var(--navy); }
+    .adm-msg[hidden] { display: none; }
+    .adm-list { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .adm-list th { text-align: left; font-size: 12px; color: var(--slate); font-weight: 600; padding: 8px; border-bottom: 1px solid var(--line); }
+    .adm-list td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    .adm-thumb { width: 90px; height: 50px; background: var(--sky-light); display: flex; align-items: center; justify-content: center; }
+    .adm-thumb img, .adm-thumb svg { max-width: 86%; max-height: 84%; }
+    .adm-tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 1px; padding: 3px 6px; background: var(--sky-light); }
+    .adm-tag.sample { background: #F6E8C8; color: #7A5000; }
+    .adm-link { background: none; border: 0; padding: 4px 6px; font: inherit; font-size: 14px; font-weight: 600; color: var(--navy); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .adm-link.danger { color: #A02C23; }
+    .adm-checks { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; }
+    .adm-checks label { display: flex; gap: 6px; align-items: center; }
+    .adm-colour { border: 1px solid var(--line); padding: 16px; margin-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .adm-colour-head { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
+    .adm-pics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .adm-pic { background: var(--sky-light); aspect-ratio: 2 / 1; display: flex; align-items: center; justify-content: center; position: relative; }
+    .adm-pic img { max-width: 92%; max-height: 88%; }
+    .adm-pic span { position: absolute; left: 8px; top: 6px; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--slate); }
+    .adm-status { font-size: 13px; color: var(--slate); }
+    .adm-cut { display: flex; gap: 10px; align-items: center; font-size: 13px; }
+    .adm-cut input { width: 220px; }
+    /* pictures are taken full width (the 3D viewer only draws what is on screen, at screen size) */
+    .adm-studio { position: fixed; inset: 0; z-index: 50; background: rgba(244, 247, 250, .97); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+    .adm-studio[hidden] { display: none; }
+    .adm-studio model-viewer { width: min(100vw, 200vh, 1600px); aspect-ratio: 2 / 1; height: auto; background: transparent; --poster-color: transparent; }
+    .adm-studio p { margin: 0; font-weight: 600; }
+    [hidden] { display: none !important; }
+    .adm-actions { display: flex; gap: 12px; justify-content: flex-end; align-items: center; margin-top: 20px; }
+    @media (max-width: 700px) { .adm-pics { grid-template-columns: 1fr; } .adm-list .hide-sm { display: none; } }
+  </style>
+</head>
+<body>
+  <header class="adm-head">
+    <div class="container">
+      <div><a href="index.html" class="logo">PHILLIZ</a><small>ADMIN</small></div>
+      <div class="adm-row"><a href="index.html" target="_blank">View site ↗</a><button class="adm-link" id="disconnect" type="button" hidden style="color:#fff">Log out</button></div>
+    </div>
+  </header>
+
+  <main class="adm-main">
+    <div class="container">
+      <p class="adm-msg" id="msg" hidden></p>
+
+      <!-- 1. Connect to GitHub (once per device) -->
+      <section class="adm-card" id="connect" hidden>
+        <h2>Connect to GitHub</h2>
+        <p>Your site lives in a GitHub repository. Enter its details once on this device. The key stays in this browser only.</p>
+        <div class="adm-grid">
+          <label class="adm-field">GitHub username<input id="c-owner" autocomplete="off" placeholder="e.g. phillizsg"></label>
+          <label class="adm-field">Repository name<input id="c-repo" autocomplete="off" placeholder="e.g. philliz-site"></label>
+          <label class="adm-field">Branch<input id="c-branch" value="main" autocomplete="off"></label>
+          <label class="adm-field">Access key (token)<input id="c-token" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+        </div>
+        <div class="adm-actions"><button class="btn btn-red" id="c-save" type="button">Connect</button></div>
+      </section>
+
+      <!-- 2. First time only: copy this website into the empty repository -->
+      <section class="adm-card" id="setup" hidden>
+        <h2>First-time upload</h2>
+        <p>Your repository is empty. This copies the whole website into it, so Netlify can publish from GitHub. Do this once.</p>
+        <div class="adm-actions"><span class="adm-status" id="setup-status"></span><button class="btn btn-red" id="setup-go" type="button">Copy website into GitHub</button></div>
+      </section>
+
+      <!-- 3. Product list -->
+      <section class="adm-card" id="list" hidden>
+        <div class="adm-row" style="justify-content: space-between; margin-bottom: 14px">
+          <div><h2>Frames &amp; sunglasses</h2><p style="margin:0" class="adm-status" id="list-count"></p></div>
+          <button class="btn btn-red" id="add" type="button">+ Add a frame</button>
+        </div>
+        <table class="adm-list">
+          <thead><tr><th></th><th>Code</th><th>Name</th><th class="hide-sm">Type</th><th class="hide-sm">Colours</th><th class="hide-sm">Shops</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </section>
+
+      <!-- 4. Add / edit -->
+      <section class="adm-card" id="editor" hidden>
+        <h2 id="ed-title">Add a frame</h2>
+        <p>Fields marked * are needed. Size is printed inside the arm, e.g. 52□18-145.</p>
+        <div class="adm-grid">
+          <label class="adm-field">Code *<input id="f-id" autocomplete="off" placeholder="e.g. KN6082"><small>Letters, numbers, dashes.</small></label>
+          <label class="adm-field">Name *<input id="f-name" autocomplete="off" placeholder="e.g. KNANI KN6082"></label>
+          <label class="adm-field">Type<select id="f-type"><option value="frame">Optical frame</option><option value="sunglasses">Sunglasses</option></select></label>
+          <label class="adm-field">For<select id="f-gender"><option value="unisex">Unisex</option><option value="men">Men</option><option value="women">Women</option></select></label>
+          <label class="adm-field">Shape<select id="f-shape"><option>round</option><option>square</option><option>rectangle</option><option>cat-eye</option><option>aviator</option></select></label>
+          <label class="adm-field" id="f-rim-box">Rim<select id="f-rim"><option value="full">Full rim</option><option value="half">Half rim</option><option value="rimless">Rimless</option></select></label>
+          <label class="adm-field" id="f-pol-box" hidden>Lens<select id="f-polarised"><option value="true">Polarised</option><option value="false">Not polarised</option></select></label>
+          <label class="adm-field">Material<input id="f-material" list="materials" autocomplete="off" value="acetate">
+            <datalist id="materials"><option>acetate</option><option>metal</option><option>titanium</option><option>TR90</option><option>combination</option></datalist></label>
+          <label class="adm-field">Lens width (mm) *<input id="f-lens" type="number" min="30" max="70" placeholder="52"></label>
+          <label class="adm-field">Bridge (mm) *<input id="f-bridge" type="number" min="10" max="30" placeholder="18"></label>
+          <label class="adm-field">Arm length (mm) *<input id="f-temple" type="number" min="110" max="160" placeholder="145"></label>
+          <label class="adm-field">Fits<input id="f-fits" autocomplete="off" placeholder="Filled in from the size"></label>
+          <label class="adm-field">Price<input id="f-price" autocomplete="off" placeholder="e.g. From $168"></label>
+          <label class="adm-field" style="justify-content:flex-end"><span class="adm-row"><input id="f-new" type="checkbox" checked> Show as NEW</span></label>
+        </div>
+
+        <h3 style="font-family: var(--font-brand); margin: 24px 0 8px">Shops that carry it</h3>
+        <div class="adm-checks" id="f-shops"></div>
+
+        <h3 style="font-family: var(--font-brand); margin: 24px 0 0">Colours &amp; 3D models</h3>
+        <p class="adm-status" style="margin: 4px 0 0">One 3D model (.glb) per colour. Front, side and try-on pictures are made from it automatically.</p>
+        <div id="f-colours"></div>
+        <button class="adm-link" id="add-colour" type="button" style="margin-top: 12px">+ Add a colour</button>
+
+        <div class="adm-actions">
+          <button class="adm-link" id="cancel" type="button">Cancel</button>
+          <button class="btn btn-red" id="publish" type="button">Publish</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- where pictures are taken (must be on screen for the 3D viewer to draw) -->
+  <div class="adm-studio" id="studio" hidden><p id="studio-msg">Taking pictures…</p>
+  </div>
+
+  <script src="js/vendor/gltf-transform.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

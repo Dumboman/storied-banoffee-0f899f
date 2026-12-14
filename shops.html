@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Find a Shop — PHILLIZ</title>
+  <meta name="description" content="Browse PHILLIZ optical frames and sunglasses, then try them on at an optical shop near you in Singapore.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Jost:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="shops">
+
+  <!-- ================= HEADER ================= -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-left">
+        <a href="index.html" class="logo">PHILLIZ</a>
+        <nav class="main-nav" aria-label="Main">
+          <a href="frames.html">Frames</a>
+          <a href="sunglasses.html">Sunglasses</a>
+          <a href="index.html#new-arrivals">New Arrivals</a>
+          <a href="about.html">About</a>
+        </nav>
+      </div>
+      <div class="header-right">
+        <button class="icon-btn" aria-label="Search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+        </button>
+        <button class="icon-btn" aria-label="Saved frames">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>
+        </button>
+        <a href="shops.html" class="btn btn-red">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+          Find a Shop
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <h1>FIND A SHOP.</h1>
+        <p>Try our frames on and get your lenses fitted in the same visit.</p>
+      </div>
+    </section>
+
+    <section class="section shops-section">
+      <div class="container">
+        <div class="area-filters">
+          <button class="active" data-area="all" type="button">All</button>
+          <button data-area="north" type="button">North</button>
+          <button data-area="east" type="button">East</button>
+          <button data-area="central" type="button">Central</button>
+          <button data-area="west" type="button">West</button>
+        </div>
+        <!-- Shop cards come from SHOPS in js/data.js -->
+        <div class="shop-list" id="shop-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-brand">
+        <a href="index.html" class="logo">PHILLIZ</a>
+        <span>Philliz Trading Pte Ltd, Singapore</span>
+      </div>
+      <div>
+        <h3>Browse</h3>
+        <ul>
+          <li><a href="frames.html">Frames</a></li>
+          <li><a href="sunglasses.html">Sunglasses</a></li>
+          <li><a href="index.html#new-arrivals">New Arrivals</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Help</h3>
+        <ul>
+          <li><a href="shops.html">Find a Shop</a></li>
+          <li><a href="#">Frame size guide</a></li>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

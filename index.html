@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PHILLIZ — Frames &amp; Sunglasses</title>
+  <meta name="description" content="Browse PHILLIZ optical frames and sunglasses, then try them on at an optical shop near you in Singapore.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Jost:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="home">
+
+  <!-- ================= HEADER ================= -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-left">
+        <a href="index.html" class="logo">PHILLIZ</a>
+        <nav class="main-nav" aria-label="Main">
+          <a href="frames.html">Frames</a>
+          <a href="sunglasses.html">Sunglasses</a>
+          <a href="#new-arrivals">New Arrivals</a>
+          <a href="about.html">About</a>
+        </nav>
+      </div>
+      <div class="header-right">
+        <button class="icon-btn" aria-label="Search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+        </button>
+        <button class="icon-btn" aria-label="Saved frames">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>
+        </button>
+        <a href="shops.html" class="btn btn-red">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+          Find a Shop
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ================= HERO ================= -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-label">FRAMES &amp; SUNGLASSES</div>
+        <h1 class="hero-title">SEE WITH STYLE.</h1>
+
+        <!-- Replace this div with your cut-out photo:
+             <img class="hero-model" src="images/model.png" alt="Model wearing PHILLIZ sunglasses"> -->
+        <div class="hero-model placeholder">[ CUT-OUT PHOTO<br>model in sunglasses ]</div>
+
+        <div class="hero-text">
+          <span class="bar"></span>
+          <p>Frames for every face. Try them on at a shop near you.</p>
+          <div class="hero-buttons">
+            <a href="frames.html" class="btn btn-red">Browse Frames ↗</a>
+            <a href="shops.html" class="btn btn-white">Find a Shop</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CATEGORIES ================= -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title" style="margin-bottom: 28px">BROWSE BY CATEGORY</h2>
+        <div class="categories">
+          <!-- Add a photo with: style="background-image: url('images/men.jpg')" -->
+          <a href="frames.html?gender=men" class="category"><span>MEN</span><span class="arrow">→</span></a>
+          <a href="frames.html?gender=women" class="category"><span>WOMEN</span><span class="arrow">→</span></a>
+          <a href="sunglasses.html" class="category"><span>SUNGLASSES</span><span class="arrow">→</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= NEW ARRIVALS ================= -->
+    <section class="section" id="new-arrivals" style="padding-top: 0">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">NEW ARRIVALS</h2>
+          <a href="frames.html?sort=newest" class="link-red">View all →</a>
+        </div>
+
+        <!-- Cards are generated from js/data.js (items with isNew: true) -->
+        <div class="grid grid-4" id="new-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================= SHOP BAND ================= -->
+    <section class="band">
+      <div class="container">
+        <div>
+          <h2>TRY THEM ON IN PERSON.</h2>
+          <p>[NUMBER] optical shops across Singapore carry our frames.</p>
+        </div>
+        <a href="shops.html" class="btn btn-red">Find a Shop Near You</a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-brand">
+        <a href="index.html" class="logo">PHILLIZ</a>
+        <span>Philliz Trading Pte Ltd, Singapore</span>
+      </div>
+      <div>
+        <h3>Browse</h3>
+        <ul>
+          <li><a href="frames.html">Frames</a></li>
+          <li><a href="sunglasses.html">Sunglasses</a></li>
+          <li><a href="#new-arrivals">New Arrivals</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Help</h3>
+        <ul>
+          <li><a href="shops.html">Find a Shop</a></li>
+          <li><a href="#">Frame size guide</a></li>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
