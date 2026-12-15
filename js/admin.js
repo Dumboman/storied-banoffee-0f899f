@@ -7,6 +7,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var VERSION = 'admin v3';
   var KEY = 'philliz-admin';
   var cfg = load();
   var data = null;          // { SHOPS, COLOURS, PRODUCTS } from GitHub
@@ -141,11 +142,27 @@
         return new Function(src + '\n;return { SHOPS: SHOPS, COLOURS: COLOURS, PRODUCTS: PRODUCTS };')();
       }).catch(function (e) {
         if (e.status === 401 || e.status === 403 || e.status === 404) throw e;
-        console.warn('Reading data.js from GitHub failed, using the live site copy:', e.message);
+        console.warn('Reading data.js from GitHub failed, trying another way:', e.message);
+        // second way: find the file in the latest commit and read it as a blob
+        return gh('/git/ref/heads/' + cfg.branch).then(function (ref) { return gh('/git/commits/' + ref.object.sha); })
+          .then(function (c) { return gh('/git/trees/' + c.tree.sha + '?recursive=1'); })
+          .then(function (t) {
+            var f = t.tree.find(function (x) { return x.path === 'js/data.js'; }); if (!f) return null;
+            return gh('/git/blobs/' + f.sha).then(function (b) {
+              var bin = atob(b.content.replace(/\s/g, '')), u8 = new Uint8Array(bin.length);
+              for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+              return new Function(new TextDecoder().decode(u8) + '\n;return { SHOPS: SHOPS, COLOURS: COLOURS, PRODUCTS: PRODUCTS };')();
+            });
+          }).catch(function (e2) {
+            console.warn('Second way failed too, using the live site copy:', e2.message);
+            return fetchSiteCopy();
+          });
+      });
+  }
+  function fetchSiteCopy() {
         return fetch('js/data.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (src) {
           return new Function(src + '\n;return { SHOPS: SHOPS, COLOURS: COLOURS, PRODUCTS: PRODUCTS };')();
         });
-      });
   }
   function writeDataJS(d) {
     var line = function (o) { return '  ' + JSON.stringify(o); };
@@ -163,6 +180,9 @@
   // Screens
   // ---------------------------------------------------------
   function start(done) {
+    var v = document.getElementById('adm-version');
+    if (!v) { v = document.createElement('small'); v.id = 'adm-version'; document.querySelector('.adm-head .logo').after(v); }
+    v.textContent = VERSION;
     $('disconnect').hidden = !cfg.token;
     ['connect', 'setup', 'list', 'editor'].forEach(function (s) { show(s, false); });
     if (!cfg.token) {
@@ -252,7 +272,7 @@
     editing = p; msg('');
     $('ed-title').textContent = p ? 'Edit ' + p.id : 'Add a frame';
     var s = p ? sizeOf(p) : {};
-    $('f-id').value = p ? p.id : ''; $('f-id').disabled = !!p;
+    $('f-id').value = p ? p.id : ''; $('f-id').disabled = false;   // the code can be changed too; files move with it
     $('f-name').value = p ? p.name : '';
     $('f-type').value = p ? p.type : 'frame'; $('f-type').onchange();
     $('f-gender').value = p ? p.gender : 'unisex';
@@ -535,7 +555,7 @@
     var s = sizeNow();
     var problems = [];
     if (!/^[A-Z0-9][A-Z0-9-]{1,30}$/.test(id)) problems.push('a code (letters, numbers, dashes)');
-    if (!editing && data.PRODUCTS.some(function (p) { return p.id === id; })) problems.push('a code that is not used yet (' + id + ' exists)');
+    if (data.PRODUCTS.some(function (p) { return p.id === id && p !== editing; })) problems.push('a code that is not used yet (' + id + ' exists)');
     if (!$('f-name').value.trim()) problems.push('a name');
     if (!s) problems.push('the size (lens, bridge, arm)');
     if (!colourRows.length) problems.push('at least one colour');
@@ -569,10 +589,21 @@
           { path: base + '-side.png', blob: r.files.side }, { path: base + '-fit.png', blob: r.files.fit });
         photos[r.name] = { front: base + '-front.png', side: base + '-side.png', fit: base + '-fit.png', model3d: base + '.glb' };
         if (!p.hinge || colourRows[0] === r) p.hinge = r.files.hinge;
-      } else if (r.photos) photos[r.name] = r.photos;
+      } else if (r.photos) photos[r.name] = Object.assign({}, r.photos);
     });
     p.photos = photos;
     // files of colours that were removed or replaced
+    // code changed: the pictures and 3D models move to the new code's folder
+    var moves = [];
+    if (editing && editing.id !== id) {
+      var oldDir = 'images/products/' + editing.id + '/';
+      Object.keys(photos).forEach(function (c) {
+        ['front', 'side', 'fit', 'model3d'].forEach(function (k) {
+          var ph = photos[c];
+          if (ph[k] && ph[k].indexOf(oldDir) === 0) { var to = dir + ph[k].slice(oldDir.length); moves.push({ from: ph[k], to: to }); ph[k] = to; }
+        });
+      });
+    }
     if (editing && editing.photos) Object.keys(editing.photos).forEach(function (c) {
       var old = editing.photos[c], now = photos[c];
       ['front', 'side', 'fit', 'model3d'].forEach(function (k) {
@@ -590,7 +621,19 @@
 
     var btn = $('publish'); btn.disabled = true;
     msg('Publishing…');
-    commit((editing ? 'Update ' : 'Add ') + id, files, deletes, function (n, t) { msg('Uploading ' + n + ' / ' + t + '…'); })
+    var copyMoves = moves.reduce(function (chain, m) {
+      return chain.then(function () {
+        msg('Copying ' + m.from.split('/').pop() + ' to ' + id + '…');
+        return fetch(m.from, { cache: 'no-store' }).then(function (r) {
+          if (!r.ok) throw new Error('Could not copy ' + m.from + '. Wait a minute for the site to update, then try again.');
+          return r.blob();
+        }).then(function (b) { files.unshift({ path: m.to, blob: b }); });
+      });
+    }, Promise.resolve());
+    var title = editing ? (editing.id !== id ? 'Rename ' + editing.id + ' to ' + id : 'Update ' + id) : 'Add ' + id;
+    copyMoves.then(function () {
+      return commit(title, files, deletes, function (n, t) { msg('Uploading ' + n + ' / ' + t + '…'); });
+    })
       .then(function () {
         data = next; btn.disabled = false; show('editor', false); renderList(); show('list', true);
         msg(id + (editing ? ' updated' : ' added') + '. The website updates in about a minute.', 'ok');
