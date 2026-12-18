@@ -1,7 +1,7 @@
 // =========================================================
 // PHILLIZ — ALL PRODUCTS AND SHOPS.
 // This file is written by the admin page (admin.html). Edit there, not here.
-// Updated 2026-12-18 15:01 UTC
+// Updated 2026-12-18 15:08 UTC
 // =========================================================
 
 var SHOPS = [
@@ -20,7 +20,8 @@ var COLOURS = {
   "Silver": "#A7ADB4",
   "Navy": "#1F3A68",
   "Rose": "#D9A3A0",
-  "Brown": "#4A3426"
+  "Brown": "#4A3426",
+  "Grey": "#c7c7c7"
 };
 
 var PRODUCTS = [
@@ -31,7 +32,7 @@ var PRODUCTS = [
   {"id":"PZ1005","type":"frame","name":"Frame 05","gender":"men","shape":"rectangle","rim":"half","material":"metal","colours":["Black","Silver"],"shops":["shop3"],"isNew":false,"photo":"","size":"54□17-145","fits":"Medium–large face","price":"[FROM $XX]"},
   {"id":"PZ1006","type":"frame","name":"Frame 06","gender":"women","shape":"round","rim":"rimless","material":"titanium","colours":["Gold","Rose"],"shops":["shop2","shop5"],"isNew":true,"photo":"","size":"50□19-140","fits":"Small–medium face","price":"[FROM $XX]"},
   {"id":"PZ1007","type":"frame","name":"Frame 07","gender":"unisex","shape":"square","rim":"full","material":"acetate","colours":["Crystal Grey","Black"],"shops":["shop1","shop4","shop5"],"isNew":false,"photo":"","size":"50□20-145","fits":"Medium face","price":"[FROM $XX]"},
-  {"id":"M943","type":"frame","name":"Halo Rimless","gender":"men","shape":"aviator","rim":"full","material":"metal","colours":["Silver"],"shops":["shop2"],"isNew":false,"photo":"","size":"52□18-148","fits":"Large face","price":"[FROM $XX]","fit":{"lens":52,"bridge":18,"temple":148},"hinge":[0.427,0.12],"photos":{"Silver":{"front":"images/products/M943/silver-front.png","side":"images/products/M943/silver-side.png","fit":"images/products/M943/silver-fit.png","model3d":"images/products/M943/silver.glb"}}},
+  {"id":"M943","type":"frame","name":"Halo Rimless","gender":"men","shape":"aviator","rim":"full","material":"metal","colours":["Silver","Grey"],"shops":["shop2"],"isNew":false,"photo":"","size":"52□18-148","fits":"Large face","price":"[FROM $XX]","fit":{"lens":52,"bridge":18,"temple":148},"hinge":[0.427,0.12],"photos":{"Silver":{"front":"images/products/M943/silver-front.png","side":"images/products/M943/silver-side.png","fit":"images/products/M943/silver-fit.png","model3d":"images/products/M943/silver.glb"},"Grey":{"front":"images/products/M943/grey-front.png","side":"images/products/M943/grey-side.png","fit":"images/products/M943/grey-fit.png","model3d":"images/products/M943/grey.glb"}}},
   {"id":"KN6085","type":"frame","name":"Oscar","gender":"unisex","shape":"round","rim":"full","material":"acetate","colours":["Tortoise"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"52□17-145","fits":"Small–medium face","price":"[FROM $XX]","fit":{"lens":52,"bridge":17,"temple":145},"hinge":[0.439,0.312],"photos":{"Tortoise":{"front":"images/products/KN6085/tortoise-front.png","side":"images/products/KN6085/tortoise-side.png","fit":"images/products/KN6085/tortoise-fit.png","model3d":"images/products/KN6085/tortoise.glb"}}},
   {"id":"KN6082","type":"frame","name":"KNANI KN6082","gender":"unisex","shape":"square","rim":"full","material":"acetate","colours":["Black"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"[SIZE]","fits":"[FITS]","price":"[FROM $XX]","hinge":[0.43,0.178],"photos":{"Black":{"front":"images/products/KN6082/black-front.png","side":"images/products/KN6082/black-side.png","fit":"images/products/KN6082/black-fit.png","model3d":"images/products/KN6082/black.glb"}}},
   {"id":"RESTING","type":"frame","name":"[NAME]","gender":"unisex","shape":"rectangle","rim":"half","material":"metal","colours":["Black"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"[SIZE]","fits":"[FITS]","price":"[FROM $XX]","hinge":[0.43,0.346],"photos":{"Black":{"front":"images/products/RESTING/black-front.png","side":"images/products/RESTING/black-side.png","fit":"images/products/RESTING/black-fit.png","model3d":"images/products/RESTING/black.glb"}}},
