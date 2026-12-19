@@ -1,7 +1,7 @@
 // =========================================================
 // PHILLIZ — ALL PRODUCTS AND SHOPS.
 // This file is written by the admin page (admin.html). Edit there, not here.
-// Updated 2026-12-19 15:10 UTC
+// Updated 2026-12-19 15:13 UTC
 // =========================================================
 
 var SHOPS = [
@@ -22,7 +22,7 @@ var COLOURS = {
   "Rose": "#D9A3A0",
   "Brown": "#4A3426",
   "Grey": "#c7c7c7",
-  "Teal": "#1A1A1A"
+  "Teal": "#1e6c76"
 };
 
 var PRODUCTS = [
