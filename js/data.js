@@ -1,7 +1,7 @@
 // =========================================================
 // PHILLIZ — ALL PRODUCTS AND SHOPS.
 // This file is written by the admin page (admin.html). Edit there, not here.
-// Updated 2026-12-20 05:00 UTC
+// Updated 2026-12-20 05:02 UTC
 // =========================================================
 
 var SHOPS = [
