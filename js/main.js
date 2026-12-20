@@ -131,13 +131,13 @@ var ICON_PIN   = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true
 function cardHTML(p) {
   var link = 'product.html?id=' + p.id;
   var dots = p.colours.map(function (c) {
-    return '<span class="dot" style="background:' + COLOURS[c] + '" title="' + c + '"></span>';
+    return '<button type="button" class="dot' + (c === p.colours[0] ? ' active' : '') + '" style="background:' + COLOURS[c] + '" title="' + c + '" aria-label="Show ' + c + '" data-colour="' + c + '"></button>';
   }).join('');
   var shopCount = p.shops.length + (p.shops.length === 1 ? ' shop' : ' shops');
   var detail = cap(p.shape) + ' · ' + (p.type === 'sunglasses' ? (p.polarised ? 'Polarised' : cap(p.material)) : cap(p.material));
 
   return '' +
-    '<article class="card">' +
+    '<article class="card" data-id="' + p.id + '">' +
       '<div class="card-photo">' +
         '<a href="' + link + '" class="card-photo-link' + (photosFor(p, p.colours[0]).side ? ' has-side' : '') + '" aria-label="' + p.name + '">' +
           photoOrDrawing(p, p.colours[0]) +
@@ -168,6 +168,25 @@ var FEATURE_TILE = '' +
     '<div class="feature-text">Every style here is at optical shops across Singapore.</div></div>' +
     '<span class="btn btn-red">Find a Shop →</span>' +
   '</a>';
+
+// Colour dots on cards: show that colour's picture, and open the product page on it
+document.addEventListener('click', function (e) {
+  var dot = e.target.closest('.card-dots .dot');
+  if (!dot) return;
+  e.preventDefault(); e.stopPropagation();
+  var card = dot.closest('.card'), id = card && card.dataset.id, name = dot.dataset.colour;
+  var p = id && PRODUCTS.filter(function (x) { return x.id === id; })[0];
+  if (!p) return;
+  card.querySelectorAll('.card-dots .dot').forEach(function (d) { d.classList.toggle('active', d === dot); });
+  var link = card.querySelector('.card-photo-link'), ph = photosFor(p, name);
+  var side = ph.side || '';
+  link.innerHTML = photoOrDrawing(p, name) + (side ? '<img class="card-side" src="' + side + '" alt="">' : '');
+  link.classList.toggle('has-side', !!side);
+  var q = '?id=' + p.id + '&colour=' + encodeURIComponent(name);
+  card.querySelectorAll('a[href^="product.html"]').forEach(function (a) {
+    a.setAttribute('href', 'product.html' + q + (a.getAttribute('href').indexOf('#') > -1 ? a.getAttribute('href').slice(a.getAttribute('href').indexOf('#')) : ''));
+  });
+});
 
 // Heart buttons (works for cards added later too)
 document.addEventListener('click', function (e) {
@@ -455,7 +474,8 @@ if (page === 'product') {
   document.querySelectorAll('#product-swatches .swatch').forEach(function (s) {
     s.addEventListener('click', function () { pickColour(s.dataset.name); });
   });
-  pickColour(product.colours[0]);
+  var startColour = params.get('colour');
+  pickColour(product.colours.indexOf(startColour) > -1 ? startColour : product.colours[0]);
 
   // shops that carry it
   renderShops(product.shops.map(findShop).filter(Boolean));
