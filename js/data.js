@@ -1,7 +1,7 @@
 // =========================================================
 // PHILLIZ — ALL PRODUCTS AND SHOPS.
 // This file is written by the admin page (admin.html). Edit there, not here.
-// Updated 2026-12-20 14:02 UTC
+// Updated 2026-12-20 15:45 UTC
 // =========================================================
 
 var SHOPS = [
@@ -25,7 +25,8 @@ var COLOURS = {
   "Dark Grey": "#575757",
   "Clear": "#ffffff",
   "Lepord": "#8A5A2B",
-  "Black Clear": "#4a4a4a"
+  "Black Clear": "#4a4a4a",
+  "pink": "#D9A3A0"
 };
 
 var PRODUCTS = [
@@ -41,7 +42,7 @@ var PRODUCTS = [
   {"id":"KN6082","type":"frame","name":"KNANI KN6082","gender":"unisex","shape":"square","rim":"full","material":"acetate","colours":["Black"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"53□17-145","fits":"Small–medium face","price":"[FROM $XX]","hinge":[0.429,0.177],"photos":{"Black":{"front":"images/products/KN6082/black-front.png","side":"images/products/KN6082/black-side.png","fit":"images/products/KN6082/black-fit.png","model3d":"images/products/KN6082/black.glb"}},"fit":{"lens":53,"bridge":17,"temple":145}},
   {"id":"M872","type":"frame","name":"Clark Bowline","gender":"unisex","shape":"rectangle","rim":"half","material":"metal","colours":["Black","Gold","Dark Grey"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"52□18-150","fits":"Small–medium face","price":"[FROM $XX]","hinge":[0.43,0.346],"photos":{"Black":{"front":"images/products/M872/black-front.png","side":"images/products/M872/black-side.png","fit":"images/products/M872/black-fit.png","model3d":"images/products/M872/black.glb"},"Gold":{"front":"images/products/M872/gold-front.png","side":"images/products/M872/gold-side.png","fit":"images/products/M872/gold-fit.png","model3d":"images/products/M872/gold.glb"},"Dark Grey":{"front":"images/products/M872/dark-grey-front.png","side":"images/products/M872/dark-grey-side.png","fit":"images/products/M872/dark-grey-fit.png","model3d":"images/products/M872/dark-grey.glb"}},"fit":{"lens":52,"bridge":18,"temple":150}},
   {"id":"KN6045","type":"frame","name":"FROST","gender":"unisex","shape":"rectangle","rim":"full","material":"acetate","colours":["Crystal Grey","Black Clear","Black"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"51□20-150","fits":"Medium face","price":"[FROM $XX]","hinge":[0.428,0.292],"photos":{"Crystal Grey":{"front":"images/products/KN6045/crystal-grey-front.png","side":"images/products/KN6045/crystal-grey-side.png","fit":"images/products/KN6045/crystal-grey-fit.png","model3d":"images/products/KN6045/crystal-grey.glb"},"Black Clear":{"front":"images/products/KN6045/black-clear-front.png","side":"images/products/KN6045/black-clear-side.png","fit":"images/products/KN6045/black-clear-fit.png","model3d":"images/products/KN6045/black-clear.glb"},"Black":{"front":"images/products/KN6045/black-front.png","side":"images/products/KN6045/black-side.png","fit":"images/products/KN6045/black-fit.png","model3d":"images/products/KN6045/black.glb"}},"fit":{"lens":51,"bridge":20,"temple":150}},
-  {"id":"M888","type":"frame","name":"Rosa","gender":"unisex","shape":"square","rim":"full","material":"acetate + metal","colours":["Rose"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"50□18.5-145","fits":"Small–medium face","price":"[FROM $XX]","hinge":[0.428,0.297],"photos":{"Rose":{"front":"images/products/M888/rose-front.png","side":"images/products/M888/rose-side.png","fit":"images/products/M888/rose-fit.png","model3d":"images/products/M888/rose.glb"}},"fit":{"lens":50,"bridge":18.5,"temple":145}},
+  {"id":"M888","type":"frame","name":"Rosa","gender":"unisex","shape":"square","rim":"full","material":"acetate + metal","colours":["Rose","Gold","pink"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"50□18.5-145","fits":"Small–medium face","price":"[FROM $XX]","hinge":[0.428,0.297],"photos":{"Rose":{"front":"images/products/M888/rose-front.png","side":"images/products/M888/rose-side.png","fit":"images/products/M888/rose-fit.png","model3d":"images/products/M888/rose.glb"},"Gold":{"front":"images/products/M888/gold-front.png","side":"images/products/M888/gold-side.png","fit":"images/products/M888/gold-fit.png","model3d":"images/products/M888/gold.glb"},"pink":{"front":"images/products/M888/pink-front.png","side":"images/products/M888/pink-side.png","fit":"images/products/M888/pink-fit.png","model3d":"images/products/M888/pink.glb"}},"fit":{"lens":50,"bridge":18.5,"temple":145}},
   {"id":"PZ2001","type":"sunglasses","name":"Sun 01","gender":"unisex","shape":"round","polarised":true,"material":"acetate","colours":["Black","Tortoise"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"50□21-145","fits":"Medium face","price":"[FROM $XX]"},
   {"id":"PZ2002","type":"sunglasses","name":"Sun 02","gender":"men","shape":"aviator","polarised":true,"material":"metal","colours":["Gold","Silver"],"shops":["shop2","shop3","shop4"],"isNew":true,"photo":"","size":"58□14-140","fits":"Large face","price":"[FROM $XX]"},
   {"id":"PZ2003","type":"sunglasses","name":"Sun 03","gender":"women","shape":"cat-eye","polarised":false,"material":"acetate","colours":["Black","Rose"],"shops":["shop1","shop5"],"isNew":false,"photo":"","size":"53□18-140","fits":"Medium face","price":"[FROM $XX]"},
