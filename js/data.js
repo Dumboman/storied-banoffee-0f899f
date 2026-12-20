@@ -1,7 +1,7 @@
 // =========================================================
 // PHILLIZ — ALL PRODUCTS AND SHOPS.
 // This file is written by the admin page (admin.html). Edit there, not here.
-// Updated 2026-12-20 10:18 UTC
+// Updated 2026-12-20 10:32 UTC
 // =========================================================
 
 var SHOPS = [
@@ -21,7 +21,8 @@ var COLOURS = {
   "Navy": "#1F3A68",
   "Rose": "#D9A3A0",
   "Brown": "#4A3426",
-  "Grey": "#c7c7c7"
+  "Grey": "#c7c7c7",
+  "Dark Grey": "#575757"
 };
 
 var PRODUCTS = [
@@ -35,7 +36,7 @@ var PRODUCTS = [
   {"id":"M943","type":"frame","name":"Halo Rimless","gender":"men","shape":"aviator","rim":"full","material":"metal","colours":["Silver","Grey","Rose"],"shops":["shop2"],"isNew":false,"photo":"","size":"52□18-148","fits":"Large face","price":"[FROM $XX]","fit":{"lens":52,"bridge":18,"temple":148},"hinge":[0.427,0.12],"photos":{"Silver":{"front":"images/products/M943/silver-front.png","side":"images/products/M943/silver-side.png","fit":"images/products/M943/silver-fit.png","model3d":"images/products/M943/silver.glb"},"Grey":{"front":"images/products/M943/grey-front.png","side":"images/products/M943/grey-side.png","fit":"images/products/M943/grey-fit.png","model3d":"images/products/M943/grey.glb"},"Rose":{"front":"images/products/M943/rose-front.png","side":"images/products/M943/rose-side.png","fit":"images/products/M943/rose-fit.png","model3d":"images/products/M943/rose.glb"}}},
   {"id":"KN6085","type":"frame","name":"Oscar","gender":"unisex","shape":"round","rim":"full","material":"acetate","colours":["Tortoise"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"52□17-145","fits":"Small–medium face","price":"[FROM $XX]","fit":{"lens":52,"bridge":17,"temple":145},"hinge":[0.428,0.287],"photos":{"Tortoise":{"front":"images/products/KN6085/tortoise-front.png","side":"images/products/KN6085/tortoise-side.png","fit":"images/products/KN6085/tortoise-fit.png","model3d":"images/products/KN6085/tortoise.glb"}}},
   {"id":"KN6082","type":"frame","name":"KNANI KN6082","gender":"unisex","shape":"square","rim":"full","material":"acetate","colours":["Black"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"53□17-145","fits":"Small–medium face","price":"[FROM $XX]","hinge":[0.429,0.177],"photos":{"Black":{"front":"images/products/KN6082/black-front.png","side":"images/products/KN6082/black-side.png","fit":"images/products/KN6082/black-fit.png","model3d":"images/products/KN6082/black.glb"}},"fit":{"lens":53,"bridge":17,"temple":145}},
-  {"id":"M872","type":"frame","name":"Clark Bowline","gender":"unisex","shape":"rectangle","rim":"half","material":"metal","colours":["Black","Gold"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"52□18-150","fits":"Small–medium face","price":"[FROM $XX]","hinge":[0.43,0.346],"photos":{"Black":{"front":"images/products/M872/black-front.png","side":"images/products/M872/black-side.png","fit":"images/products/M872/black-fit.png","model3d":"images/products/M872/black.glb"},"Gold":{"front":"images/products/M872/gold-front.png","side":"images/products/M872/gold-side.png","fit":"images/products/M872/gold-fit.png","model3d":"images/products/M872/gold.glb"}},"fit":{"lens":52,"bridge":18,"temple":150}},
+  {"id":"M872","type":"frame","name":"Clark Bowline","gender":"unisex","shape":"rectangle","rim":"half","material":"metal","colours":["Black","Gold","Dark Grey"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"52□18-150","fits":"Small–medium face","price":"[FROM $XX]","hinge":[0.43,0.346],"photos":{"Black":{"front":"images/products/M872/black-front.png","side":"images/products/M872/black-side.png","fit":"images/products/M872/black-fit.png","model3d":"images/products/M872/black.glb"},"Gold":{"front":"images/products/M872/gold-front.png","side":"images/products/M872/gold-side.png","fit":"images/products/M872/gold-fit.png","model3d":"images/products/M872/gold.glb"},"Dark Grey":{"front":"images/products/M872/dark-grey-front.png","side":"images/products/M872/dark-grey-side.png","fit":"images/products/M872/dark-grey-fit.png","model3d":"images/products/M872/dark-grey.glb"}},"fit":{"lens":52,"bridge":18,"temple":150}},
   {"id":"KNCRYSTAL","type":"frame","name":"KNANI [CODE]","gender":"unisex","shape":"rectangle","rim":"full","material":"acetate","colours":["Crystal Grey"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"52□20-145","fits":"Medium face","price":"[FROM $XX]","hinge":[0.428,0.32],"photos":{"Crystal Grey":{"front":"images/products/KNCRYSTAL/crystal-grey-front.png","side":"images/products/KNCRYSTAL/crystal-grey-side.png","fit":"images/products/KNCRYSTAL/crystal-grey-fit.png","model3d":"images/products/KNCRYSTAL/crystal-grey.glb"}},"fit":{"lens":52,"bridge":20,"temple":145}},
   {"id":"M888","type":"frame","name":"Rosa","gender":"unisex","shape":"square","rim":"full","material":"acetate + metal","colours":["Rose"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"50□18.5-145","fits":"Small–medium face","price":"[FROM $XX]","hinge":[0.428,0.297],"photos":{"Rose":{"front":"images/products/M888/rose-front.png","side":"images/products/M888/rose-side.png","fit":"images/products/M888/rose-fit.png","model3d":"images/products/M888/rose.glb"}},"fit":{"lens":50,"bridge":18.5,"temple":145}},
   {"id":"PZ2001","type":"sunglasses","name":"Sun 01","gender":"unisex","shape":"round","polarised":true,"material":"acetate","colours":["Black","Tortoise"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"50□21-145","fits":"Medium face","price":"[FROM $XX]"},
