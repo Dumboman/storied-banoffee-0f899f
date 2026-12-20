@@ -414,7 +414,10 @@ button { font: inherit; cursor: pointer; }
 .save-btn.saved svg { fill: var(--scarlet); stroke: var(--scarlet); }
 
 .card-dots { position: absolute; right: 14px; bottom: 14px; display: flex; gap: 6px; }
-.dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--white); box-shadow: 0 0 0 1px var(--line); }
+.dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--white); box-shadow: 0 0 0 1px var(--line); padding: 0; cursor: pointer; }
+.card-dots .dot.active { box-shadow: 0 0 0 2px var(--navy, #0B2A5B); }
+.card-dots .dot:hover { transform: scale(1.12); }
+@media (hover: none) { .card-dots { gap: 10px; } .card-dots .dot { width: 22px; height: 22px; } }
 
 .card-body { padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 4px; }
 .card-name { font-size: 17px; font-weight: 700; }
