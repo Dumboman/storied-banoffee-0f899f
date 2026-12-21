@@ -1,7 +1,7 @@
 // =========================================================
 // PHILLIZ — ALL PRODUCTS AND SHOPS.
 // This file is written by the admin page (admin.html). Edit there, not here.
-// Updated 2026-12-21 10:22 UTC
+// Updated 2026-12-21 11:03 UTC
 // =========================================================
 
 var SHOPS = [
@@ -30,7 +30,6 @@ var COLOURS = {
 };
 
 var PRODUCTS = [
-  {"id":"PZ1001","type":"frame","name":"Frame 01","gender":"unisex","shape":"round","rim":"full","material":"acetate","colours":["Black","Tortoise"],"shops":["shop1","shop2","shop3"],"isNew":true,"photo":"","size":"48□21-145","fits":"Small–medium face","price":"[FROM $XX]"},
   {"id":"PZ1002","type":"frame","name":"Frame 02","gender":"men","shape":"square","rim":"full","material":"acetate","colours":["Black","Navy"],"shops":["shop2","shop4"],"isNew":true,"photo":"","size":"52□18-145","fits":"Medium face","price":"[FROM $XX]"},
   {"id":"PZ1003","type":"frame","name":"Frame 03","gender":"women","shape":"cat-eye","rim":"full","material":"acetate","colours":["Tortoise","Rose"],"shops":["shop1","shop5"],"isNew":false,"photo":"","size":"51□17-140","fits":"Medium face","price":"[FROM $XX]"},
   {"id":"PZ1004","type":"frame","name":"Frame 04","gender":"unisex","shape":"round","rim":"full","material":"titanium","colours":["Gold","Silver"],"shops":["shop1","shop2","shop3","shop4"],"isNew":false,"photo":"","size":"49□20-145","fits":"Small–medium face","price":"[FROM $XX]"},
