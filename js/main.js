@@ -124,6 +124,7 @@ function photoOrDrawing(product, colourName) {
 }
 
 var ICON_HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>';
+var ICON_3D    = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.2v9.6L12 21.2 4 16.8V7.2z"/><path d="M4 7.2 12 11.6l8-4.4M12 11.6v9.6"/></svg>';
 var ICON_AR    = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="4"/></svg>';
 var ICON_PIN   = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
 
@@ -156,6 +157,7 @@ function cardHTML(p) {
           (fitFor(p) && fitFor(p).cls === 'good' ? '<span class="badge-fit">FITS YOU</span>' : '') +
         '</div>' +
         '<div class="card-icons">' +
+          (modelFor(p, p.colours[0]) ? '<button type="button" class="icon-btn card-3d-btn" aria-pressed="false" aria-label="See ' + p.name + ' in 3D" title="See in 3D">' + ICON_3D + '</button>' : '') +
           '<a href="' + link + '#try-on" class="icon-btn" aria-label="Try on ' + p.name + '">' + ICON_AR + '</a>' +
           '<button class="icon-btn save-btn" type="button" aria-label="Save ' + p.name + '">' + ICON_HEART + '</button>' +
         '</div>' +
@@ -186,6 +188,8 @@ document.addEventListener('click', function (e) {
   var p = id && PRODUCTS.filter(function (x) { return x.id === id; })[0];
   if (!p) return;
   card.querySelectorAll('.card-dots .dot').forEach(function (d) { d.classList.toggle('active', d === dot); });
+  var mv = card.querySelector('.card-3d model-viewer');
+  if (mv) { var src3 = modelFor(p, name); if (src3 && mv.getAttribute('src') !== src3) { card.querySelector('.card-3d').classList.add('loading'); mv.setAttribute('src', src3); } }
   var link = card.querySelector('.card-photo-link'), pics = cardPics(p, name);
   link.innerHTML = pics.main + (pics.hover ? '<img class="card-side" src="' + pics.hover + '" alt="">' : '');
   link.classList.toggle('has-side', !!pics.hover);
@@ -193,6 +197,63 @@ document.addEventListener('click', function (e) {
   card.querySelectorAll('a[href^="product.html"]').forEach(function (a) {
     a.setAttribute('href', 'product.html' + q + (a.getAttribute('href').indexOf('#') > -1 ? a.getAttribute('href').slice(a.getAttribute('href').indexOf('#')) : ''));
   });
+});
+
+// 3D button on cards: swaps the picture for a turning 3D frame (only one card at a time)
+var card3dViewer = null;
+function loadModelViewer() {
+  if (!card3dViewer) {
+    card3dViewer = new Promise(function (ok, no) {
+      if (window.customElements && customElements.get('model-viewer')) return ok();
+      var s = document.createElement('script'); s.type = 'module'; s.src = 'js/vendor/model-viewer.min.js';
+      s.onload = ok; s.onerror = function () { card3dViewer = null; no(); };
+      document.head.appendChild(s);
+    });
+  }
+  return card3dViewer;
+}
+function close3d(card) {
+  var box = card.querySelector('.card-3d');
+  if (box) box.remove();
+  card.classList.remove('is-3d');
+  var b = card.querySelector('.card-3d-btn');
+  if (b) b.setAttribute('aria-pressed', 'false');
+}
+document.addEventListener('click', function (e) {
+  var btn = e.target.closest('.card-3d-btn');
+  if (!btn) return;
+  e.preventDefault(); e.stopPropagation();
+  var card = btn.closest('.card'), id = card && card.dataset.id;
+  var p = id && PRODUCTS.filter(function (x) { return x.id === id; })[0];
+  if (!p) return;
+  if (card.classList.contains('is-3d')) { close3d(card); return; }
+  document.querySelectorAll('.card.is-3d').forEach(close3d);
+  var active = card.querySelector('.card-dots .dot.active');
+  var src = modelFor(p, active ? active.dataset.colour : p.colours[0]);
+  if (!src) return;
+  card.classList.add('is-3d');
+  btn.setAttribute('aria-pressed', 'true');
+  var box = document.createElement('div');
+  box.className = 'card-3d loading';
+  box.innerHTML = '<span class="card-3d-spin" aria-hidden="true"></span><span class="card-3d-hint">Drag to turn</span>';
+  card.querySelector('.card-photo').insertBefore(box, card.querySelector('.card-badges'));
+  loadModelViewer().then(function () {
+    if (!card.classList.contains('is-3d')) return;
+    var mv = document.createElement('model-viewer');
+    mv.setAttribute('src', src);
+    mv.setAttribute('alt', '3D view of ' + p.name);
+    ['camera-controls', 'auto-rotate'].forEach(function (a) { mv.setAttribute(a, ''); });
+    mv.setAttribute('auto-rotate-delay', '0');
+    mv.setAttribute('rotation-per-second', '25deg');
+    mv.setAttribute('camera-orbit', '40deg 75deg auto');
+    mv.setAttribute('disable-zoom', '');
+    mv.setAttribute('interaction-prompt', 'none');
+    mv.setAttribute('shadow-intensity', '0.6');
+    mv.setAttribute('exposure', '1.1');
+    mv.addEventListener('load', function () { box.classList.remove('loading'); });
+    mv.addEventListener('error', function () { close3d(card); });
+    box.appendChild(mv);
+  }).catch(function () { close3d(card); });
 });
 
 // Heart buttons (works for cards added later too)
