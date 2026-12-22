@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var VERSION = 'admin v3';
+  var VERSION = 'admin v4 · 45° pictures';
   var KEY = 'philliz-admin';
   var cfg = load();
   var data = null;          // { SHOPS, COLOURS, PRODUCTS } from GitHub
@@ -231,7 +231,7 @@
   // ---------- list ----------
   function firstPhoto(p) {
     var ph = p.photos && p.photos[p.colours[0]];
-    return ph && ph.front ? '<img src="' + esc(ph.front) + '" alt="">' : '<span class="adm-status">no picture</span>';
+    return ph && (ph.angle || ph.front) ? '<img src="' + esc(ph.angle || ph.front) + '" alt="">' : '<span class="adm-status">no picture</span>';
   }
   function renderList() {
     var items = data.PRODUCTS;
@@ -262,6 +262,47 @@
 
   // ---------- editor ----------
   $('add').onclick = function () { openEditor(null); };
+
+  // Make the 45° picture for every frame colour from the 3D models already on GitHub, then publish once
+  $('redo-angles').onclick = function () {
+    var jobs = [];
+    data.PRODUCTS.forEach(function (p) {
+      if (p.type !== 'frame' || !p.photos) return;
+      p.colours.forEach(function (c) { var ph = p.photos[c]; if (ph && ph.model3d) jobs.push({ p: p, c: c, ph: ph }); });
+    });
+    if (!jobs.length) { msg('No frames with 3D models found.', 'err'); return; }
+    if (!confirm('Make 45° pictures for ' + jobs.length + ' frame colours? Keep this tab open until it finishes (about ' + Math.ceil(jobs.length / 10) + ' min).')) return;
+    var btn = this; btn.disabled = true; msg('');
+    var raw = 'https://raw.githubusercontent.com/' + cfg.owner + '/' + cfg.repo + '/' + cfg.branch + '/';
+    var next = JSON.parse(JSON.stringify(data)), files = [], failed = [], n = 0;
+    $('studio').hidden = false;
+    var chain = jobs.reduce(function (pr, j) {
+      return pr.then(function () {
+        n++; $('studio-msg').textContent = 'Making 45° pictures… ' + n + ' / ' + jobs.length + ' (' + j.p.id + ' ' + j.c + '). Keep this tab open.';
+        return fetch(raw + j.ph.model3d + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+          if (!r.ok) throw new Error('missing'); return r.blob();
+        }).then(function (b) {
+          var url = URL.createObjectURL(b);
+          return loadInStudio(url).then(shootAngle).then(function (pic) {
+            URL.revokeObjectURL(url);
+            var path = j.ph.model3d.replace(/\.glb$/, '') + '-angle.png';
+            files.push({ path: path, blob: pic });
+            var np = next.PRODUCTS.filter(function (x) { return x.id === j.p.id; })[0];
+            np.photos[j.c].angle = path;
+          });
+        }).catch(function () { failed.push(j.p.id + ' ' + j.c); });
+      });
+    }, Promise.resolve());
+    chain.then(function () {
+      $('studio').hidden = true; if (mv) { mv.remove(); mv = null; }
+      if (!files.length) throw new Error('No pictures could be made.');
+      files.push({ path: 'js/data.js', blob: new Blob([writeDataJS(next)], { type: 'text/javascript' }) });
+      return commit('Add 45° pictures', files, [], function (a, t) { msg('Uploading ' + a + ' / ' + t + '…'); });
+    }).then(function () {
+      data = next; renderList(); btn.disabled = false;
+      msg('45° pictures added for ' + (files.length - 1) + ' colours.' + (failed.length ? ' Could not do: ' + failed.join(', ') + '.' : '') + ' The website updates in about a minute.', failed.length ? 'info' : 'ok');
+    }).catch(function (e) { $('studio').hidden = true; btn.disabled = false; msg(errText(e), 'err'); });
+  };
   $('cancel').onclick = function () { show('editor', false); show('list', true); msg(''); };
   $('f-type').onchange = function () { var sun = this.value === 'sunglasses'; $('f-rim-box').hidden = sun; $('f-pol-box').hidden = !sun; };
   $('add-colour').onclick = function () { colourRows.push(newRow()); renderColours(); };
@@ -313,9 +354,9 @@
   }
   function renderColours() {
     $('f-colours').innerHTML = colourRows.map(function (r, i) {
-      var pics = r.files ? { front: URL.createObjectURL(r.files.front), side: URL.createObjectURL(r.files.side), fit: URL.createObjectURL(r.files.fit) } : r.photos;
-      var picHTML = pics && pics.front ? '<div class="adm-pics">' + ['front', 'side', 'fit'].map(function (k) {
-        return '<div class="adm-pic"><span>' + (k === 'fit' ? 'TRY-ON' : k.toUpperCase()) + '</span>' + (pics[k] ? '<img src="' + esc(pics[k]) + '" alt="">' : '') + '</div>';
+      var pics = r.files ? { angle: r.files.angle ? URL.createObjectURL(r.files.angle) : '', front: URL.createObjectURL(r.files.front), side: URL.createObjectURL(r.files.side), fit: URL.createObjectURL(r.files.fit) } : r.photos;
+      var picHTML = pics && pics.front ? '<div class="adm-pics">' + ['angle', 'front', 'side', 'fit'].filter(function (k) { return k !== 'angle' || pics.angle; }).map(function (k) {
+        return '<div class="adm-pic"><span>' + (k === 'fit' ? 'TRY-ON' : k === 'angle' ? '45°' : k.toUpperCase()) + '</span>' + (pics[k] ? '<img src="' + esc(pics[k]) + '" alt="">' : '') + '</div>';
       }).join('') + '</div>' : '';
       return '<div class="adm-colour" data-i="' + i + '">' +
         '<div class="adm-colour-head">' +
@@ -469,6 +510,12 @@
       return mv.toBlob({ mimeType: 'image/png', idealAspect: false });
     }).then(function (b) { return cropToContent(b, pad); });
   }
+  // the 45° shop picture: front turned to the left, arms going back to the right, soft shadow underneath
+  function shootAngle() {
+    mv.setAttribute('shadow-intensity', '0.55'); mv.setAttribute('shadow-softness', '0.9');
+    return frame().then(function () { return wait(200); }).then(function () { return shoot('40deg 72deg 0.6m', 30); })
+      .then(function (b) { mv.setAttribute('shadow-intensity', '0'); return b; });
+  }
   function cropToContent(blob, pad) {
     return createImageBitmap(blob).then(function (bmp) {
       var c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
@@ -529,7 +576,7 @@
         files.glb = glb; r.status = 'Taking front and side pictures…'; renderColours();
         var url = URL.createObjectURL(glb);
         return loadInStudio(url).then(function () { return shoot('0deg 90deg 0.5m', 8); }).then(function (b) { files.front = b; return shoot('-35deg 90deg 0.62m', 30); })
-          .then(function (b) { files.side = b; URL.revokeObjectURL(url); });
+          .then(function (b) { files.side = b; return shootAngle(); }).then(function (b) { files.angle = b; URL.revokeObjectURL(url); });
       });
     }).then(function () {
       r.status = 'Taking the try-on picture…'; renderColours();
@@ -588,6 +635,7 @@
         files.push({ path: base + '.glb', blob: r.files.glb }, { path: base + '-front.png', blob: r.files.front },
           { path: base + '-side.png', blob: r.files.side }, { path: base + '-fit.png', blob: r.files.fit });
         photos[r.name] = { front: base + '-front.png', side: base + '-side.png', fit: base + '-fit.png', model3d: base + '.glb' };
+        if (r.files.angle) { files.push({ path: base + '-angle.png', blob: r.files.angle }); photos[r.name].angle = base + '-angle.png'; }
         if (!p.hinge || colourRows[0] === r) p.hinge = r.files.hinge;
       } else if (r.photos) photos[r.name] = Object.assign({}, r.photos);
     });
@@ -598,7 +646,7 @@
     if (editing && editing.id !== id) {
       var oldDir = 'images/products/' + editing.id + '/';
       Object.keys(photos).forEach(function (c) {
-        ['front', 'side', 'fit', 'model3d'].forEach(function (k) {
+        ['angle', 'front', 'side', 'fit', 'model3d'].forEach(function (k) {
           var ph = photos[c];
           if (ph[k] && ph[k].indexOf(oldDir) === 0) { var to = dir + ph[k].slice(oldDir.length); moves.push({ from: ph[k], to: to }); ph[k] = to; }
         });
@@ -606,7 +654,7 @@
     }
     if (editing && editing.photos) Object.keys(editing.photos).forEach(function (c) {
       var old = editing.photos[c], now = photos[c];
-      ['front', 'side', 'fit', 'model3d'].forEach(function (k) {
+      ['angle', 'front', 'side', 'fit', 'model3d'].forEach(function (k) {
         if (old[k] && (!now || now[k] !== old[k] || colourRows.some(function (r) { return r.name === c && r.files; }))) {
           if (!files.some(function (f) { return f.path === old[k]; })) deletes.push(old[k]);
         }

@@ -127,6 +127,13 @@ var ICON_HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 var ICON_AR    = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="4"/></svg>';
 var ICON_PIN   = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
 
+// Card pictures: the 45° picture first (if made), the front on hover; otherwise front, then side on hover
+function cardPics(p, name) {
+  var ph = photosFor(p, name);
+  if (ph.angle) return { main: '<img src="' + ph.angle + '" alt="' + p.name + ', ' + name + '">', hover: ph.front || '' };
+  return { main: photoOrDrawing(p, name), hover: ph.side || '' };
+}
+
 // ---------- One product card (used on home, frames, sunglasses) ----------
 function cardHTML(p) {
   var link = 'product.html?id=' + p.id;
@@ -136,12 +143,13 @@ function cardHTML(p) {
   var shopCount = p.shops.length + (p.shops.length === 1 ? ' shop' : ' shops');
   var detail = cap(p.shape) + ' · ' + (p.type === 'sunglasses' ? (p.polarised ? 'Polarised' : cap(p.material)) : cap(p.material));
 
+  var pics = cardPics(p, p.colours[0]);
   return '' +
     '<article class="card" data-id="' + p.id + '">' +
       '<div class="card-photo">' +
-        '<a href="' + link + '" class="card-photo-link' + (photosFor(p, p.colours[0]).side ? ' has-side' : '') + '" aria-label="' + p.name + '">' +
-          photoOrDrawing(p, p.colours[0]) +
-          (photosFor(p, p.colours[0]).side ? '<img class="card-side" src="' + photosFor(p, p.colours[0]).side + '" alt="">' : '') +
+        '<a href="' + link + '" class="card-photo-link' + (pics.hover ? ' has-side' : '') + '" aria-label="' + p.name + '">' +
+          pics.main +
+          (pics.hover ? '<img class="card-side" src="' + pics.hover + '" alt="">' : '') +
         '</a>' +
         '<div class="card-badges">' +
           (p.isNew ? '<span class="badge-new">NEW</span>' : '') +
@@ -178,10 +186,9 @@ document.addEventListener('click', function (e) {
   var p = id && PRODUCTS.filter(function (x) { return x.id === id; })[0];
   if (!p) return;
   card.querySelectorAll('.card-dots .dot').forEach(function (d) { d.classList.toggle('active', d === dot); });
-  var link = card.querySelector('.card-photo-link'), ph = photosFor(p, name);
-  var side = ph.side || '';
-  link.innerHTML = photoOrDrawing(p, name) + (side ? '<img class="card-side" src="' + side + '" alt="">' : '');
-  link.classList.toggle('has-side', !!side);
+  var link = card.querySelector('.card-photo-link'), pics = cardPics(p, name);
+  link.innerHTML = pics.main + (pics.hover ? '<img class="card-side" src="' + pics.hover + '" alt="">' : '');
+  link.classList.toggle('has-side', !!pics.hover);
   var q = '?id=' + p.id + '&colour=' + encodeURIComponent(name);
   card.querySelectorAll('a[href^="product.html"]').forEach(function (a) {
     a.setAttribute('href', 'product.html' + q + (a.getAttribute('href').indexOf('#') > -1 ? a.getAttribute('href').slice(a.getAttribute('href').indexOf('#')) : ''));
@@ -428,7 +435,14 @@ if (page === 'product') {
 
   // ---- Gallery: Front / Side / 3D ----
   var currentColour = product.colours[0];
-  var currentView = 'front';
+  var hasAngle = product.colours.some(function (c) { return photosFor(product, c).angle; });
+  var currentView = hasAngle ? 'angle' : 'front';
+  var angleBtn = document.querySelector('#gallery-thumbs [data-view="angle"]');
+  if (angleBtn) angleBtn.hidden = !hasAngle;
+  function angleHTML(name) {
+    var a = photosFor(product, name).angle;
+    return a ? '<img src="' + a + '" alt="' + product.name + ', ' + name + ', 45 degree view">' : photoOrDrawing(product, name);
+  }
 
   function sideHTML(name) {
     var side = photosFor(product, name).side;
@@ -452,6 +466,7 @@ if (page === 'product') {
   function renderGallery() {
     var box = $('gallery-main');
     box.classList.toggle('is-3d', currentView === '3d');
+    if (currentView === 'angle') box.innerHTML = angleHTML(currentColour);
     if (currentView === 'front') box.innerHTML = photoOrDrawing(product, currentColour);
     if (currentView === 'side')  box.innerHTML = sideHTML(currentColour);
     if (currentView === '3d')    box.innerHTML = modelHTML(currentColour);
