@@ -865,3 +865,7 @@ body.no-scroll { overflow: hidden; }
 .myfit-note a { color: var(--navy); font-weight: 600; }
 .measuring .fit-picker { display: none; }
 .myfit-save[hidden] { display: none; }
+
+/* 45° picture: four gallery buttons when it exists */
+.gallery-thumbs { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.gallery-thumbs button[hidden] { display: none; }
