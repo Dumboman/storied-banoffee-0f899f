@@ -881,3 +881,13 @@ body.no-scroll { overflow: hidden; }
 .card-3d.loading .card-3d-spin { display: block; }
 .card-3d.loading model-viewer { opacity: 0.25; }
 @keyframes card3dspin { to { transform: rotate(360deg); } }
+
+/* Try-on: hide the glasses they wear + 3-second photo */
+.fit-stage-wrap { position: relative; }
+.glass-bar { position: absolute; right: 10px; top: 10px; max-width: min(260px, 70%); padding: 8px 10px; background: rgba(255,255,255,.94); font-size: 13px; line-height: 1.35; z-index: 3; }
+.glass-bar[hidden] { display: none; }
+.glass-bar p { margin: 0 0 6px; color: var(--slate); }
+.glass-bar label { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--navy); cursor: pointer; }
+.tryon-count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 120px; font-weight: 700; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,.45); pointer-events: none; z-index: 4; }
+.tryon-count[hidden] { display: none; }
+.tryon-links [hidden], .fit-buttons [hidden] { display: none; }
