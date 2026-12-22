@@ -119,6 +119,11 @@
           <span class="tryon-live" id="faceTag">Sample face</span>
           <div class="tryon-loading" id="tryon-loading">Loading try-on…</div>
           <p class="tryon-msg" id="faceMsg" hidden></p>
+          <div class="glass-bar" id="glassBar" hidden>
+            <p id="glassTip">Glasses found, so we hid them.</p>
+            <label><input type="checkbox" id="noGlass" checked> Hide my glasses</label>
+          </div>
+          <div class="tryon-count" id="countdown" aria-live="assertive" hidden></div>
         </div>
 
         <div class="tryon-side">
@@ -158,6 +163,8 @@
             <a href="#shops" class="btn btn-red" id="ar-to-shops">See which shops have it</a>
             <div class="tryon-links">
               <button id="liveBtn" type="button"><span id="liveLabel">Start camera</span></button>
+              <span aria-hidden="true" id="timerSep" hidden>·</span>
+              <button id="timerBtn" type="button" hidden>Photo in 3 s</button>
               <span aria-hidden="true">·</span>
               <label class="fit-file">Use a photo<input id="facePick" type="file" accept="image/*"></label>
             </div>

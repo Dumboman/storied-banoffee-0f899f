@@ -58,13 +58,19 @@
 
       <!-- Left: the mirror -->
       <section class="fit-mirror" aria-label="Try-on mirror">
-        <canvas id="stage" width="600" height="720" role="img" aria-label="Face preview with the selected frame on it"></canvas>
+        <div class="fit-stage-wrap"><canvas id="stage" width="600" height="720" role="img" aria-label="Face preview with the selected frame on it"></canvas>
+        <div class="glass-bar" id="glassBar" hidden>
+          <p id="glassTip">Glasses found, so we hid them.</p>
+          <label><input type="checkbox" id="noGlass" checked> Hide my glasses</label>
+        </div>
+        <div class="tryon-count" id="countdown" aria-live="assertive" hidden></div></div>
         <p class="fit-tag" id="faceTag">Sample face. Start the camera or add a photo to try it on.</p>
         <div class="fit-buttons">
           <button id="liveBtn" class="btn btn-red" type="button" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="4"/></svg>
             <span id="liveLabel">Start live camera</span>
           </button>
+          <button id="timerBtn" class="btn btn-outline" type="button" hidden>Photo in 3 s</button>
           <label class="btn btn-outline fit-file">Use a photo<input id="facePick" type="file" accept="image/*"></label>
           <label class="fit-check"><input id="guides" type="checkbox"> Show measurements</label>
         </div>
@@ -142,6 +148,7 @@
   <script src="js/main.js"></script>
   <script src="js/vendor/face-api.js"></script>
   <script src="js/vendor/face-models.js"></script>
+  <script src="js/noglasses.js"></script>
   <script src="js/fit.js"></script>
 </body>
 </html>
