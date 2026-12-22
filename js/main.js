@@ -247,6 +247,8 @@ document.addEventListener('click', function (e) {
     mv.setAttribute('rotation-per-second', '25deg');
     mv.setAttribute('camera-orbit', '40deg 75deg auto');
     mv.setAttribute('disable-zoom', '');
+    mv.setAttribute('min-camera-orbit', 'auto 55deg auto');
+    mv.setAttribute('max-camera-orbit', 'auto 90deg auto');
     mv.setAttribute('interaction-prompt', 'none');
     mv.setAttribute('shadow-intensity', '0.6');
     mv.setAttribute('exposure', '1.1');
@@ -255,6 +257,16 @@ document.addEventListener('click', function (e) {
     box.appendChild(mv);
   }).catch(function () { close3d(card); });
 });
+
+// Product page 3D: once a frame loads, stop people zooming too close or too far
+document.addEventListener('load', function (e) {
+  var mv = e.target;
+  if (!mv || mv.tagName !== 'MODEL-VIEWER' || !mv.closest('.gallery-main') || mv.dataset.limited) return;
+  mv.dataset.limited = '1';
+  var r = mv.getCameraOrbit().radius;
+  mv.minCameraOrbit = 'auto 55deg ' + (r * 0.75) + 'm';
+  mv.maxCameraOrbit = 'auto 90deg ' + (r * 1.6) + 'm';
+}, true);
 
 // Heart buttons (works for cards added later too)
 document.addEventListener('click', function (e) {
@@ -518,7 +530,7 @@ if (page === 'product') {
         '<span>[ 3D model coming soon ]</span></div>';
     }
     return '<model-viewer src="' + src + '" alt="3D view of ' + product.name + '" camera-controls auto-rotate ' +
-      'auto-rotate-delay="0" rotation-per-second="20deg" camera-orbit="20deg 80deg auto" shadow-intensity="1" exposure="1.1" ' +
+      'auto-rotate-delay="0" rotation-per-second="20deg" camera-orbit="20deg 80deg auto" min-camera-orbit="auto 55deg auto" max-camera-orbit="auto 90deg auto" min-field-of-view="28deg" shadow-intensity="1" exposure="1.1" ' +
       'ar ar-modes="webxr scene-viewer quick-look" interaction-prompt="auto">' +
       '<button slot="ar-button" class="btn btn-white ar-place-btn" type="button">View in your space</button>' +
       '</model-viewer><span class="gallery-hint">Drag to turn · pinch to zoom</span>';
