@@ -1,7 +1,7 @@
 // =========================================================
 // PHILLIZ — ALL PRODUCTS AND SHOPS.
 // This file is written by the admin page (admin.html). Edit there, not here.
-// Updated 2026-12-22 03:06 UTC
+// Updated 2026-12-22 03:53 UTC
 // =========================================================
 
 var SHOPS = [
@@ -26,7 +26,8 @@ var COLOURS = {
   "Clear": "#ffffff",
   "Lepord": "#8A5A2B",
   "Black Clear": "#4a4a4a",
-  "pink": "#D9A3A0"
+  "pink": "#D9A3A0",
+  "Matte Black": "#1A1A1A"
 };
 
 var PRODUCTS = [
@@ -41,6 +42,7 @@ var PRODUCTS = [
   {"id":"KN6045","type":"frame","name":"Frost","gender":"unisex","shape":"rectangle","rim":"full","material":"acetate","colours":["Crystal Grey","Black Clear","Black"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"51□20-150","fits":"Medium face","price":"[FROM $XX]","hinge":[0.428,0.292],"photos":{"Crystal Grey":{"front":"images/products/KN6045/crystal-grey-front.png","side":"images/products/KN6045/crystal-grey-side.png","fit":"images/products/KN6045/crystal-grey-fit.png","model3d":"images/products/KN6045/crystal-grey.glb"},"Black Clear":{"front":"images/products/KN6045/black-clear-front.png","side":"images/products/KN6045/black-clear-side.png","fit":"images/products/KN6045/black-clear-fit.png","model3d":"images/products/KN6045/black-clear.glb"},"Black":{"front":"images/products/KN6045/black-front.png","side":"images/products/KN6045/black-side.png","fit":"images/products/KN6045/black-fit.png","model3d":"images/products/KN6045/black.glb"}},"fit":{"lens":51,"bridge":20,"temple":150}},
   {"id":"M888","type":"frame","name":"Rosa","gender":"unisex","shape":"square","rim":"full","material":"acetate + metal","colours":["Rose","Gold","pink"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"50□18.5-145","fits":"Small–medium face","price":"[FROM $XX]","hinge":[0.428,0.297],"photos":{"Rose":{"front":"images/products/M888/rose-front.png","side":"images/products/M888/rose-side.png","fit":"images/products/M888/rose-fit.png","model3d":"images/products/M888/rose.glb"},"Gold":{"front":"images/products/M888/gold-front.png","side":"images/products/M888/gold-side.png","fit":"images/products/M888/gold-fit.png","model3d":"images/products/M888/gold.glb"},"pink":{"front":"images/products/M888/pink-front.png","side":"images/products/M888/pink-side.png","fit":"images/products/M888/pink-fit.png","model3d":"images/products/M888/pink.glb"}},"fit":{"lens":50,"bridge":18.5,"temple":145}},
   {"id":"KN949","type":"frame","name":"Hugo","gender":"unisex","shape":"round","material":"acetate","rim":"full","size":"54□19-150","fit":{"lens":54,"bridge":19,"temple":150},"fits":"Medium face","price":"[FROM $XX]","isNew":true,"photo":"","shops":[],"colours":["Gold","Silver","Black"],"hinge":[0.429,0.222],"photos":{"Gold":{"front":"images/products/KN949/gold-front.png","side":"images/products/KN949/gold-side.png","fit":"images/products/KN949/gold-fit.png","model3d":"images/products/KN949/gold.glb"},"Silver":{"front":"images/products/KN949/silver-front.png","side":"images/products/KN949/silver-side.png","fit":"images/products/KN949/silver-fit.png","model3d":"images/products/KN949/silver.glb"},"Black":{"front":"images/products/KN949/black-front.png","side":"images/products/KN949/black-side.png","fit":"images/products/KN949/black-fit.png","model3d":"images/products/KN949/black.glb"}}},
+  {"id":"K86068","type":"frame","name":"Bruno","gender":"unisex","shape":"round","material":"acetate","rim":"full","size":"54□17-145","fit":{"lens":54,"bridge":17,"temple":145},"fits":"Medium face","price":"[FROM $XX]","isNew":true,"photo":"","shops":[],"colours":["Gold","Silver","Black","Matte Black"],"hinge":[0.428,0.302],"photos":{"Gold":{"front":"images/products/K86068/gold-front.png","side":"images/products/K86068/gold-side.png","fit":"images/products/K86068/gold-fit.png","model3d":"images/products/K86068/gold.glb"},"Silver":{"front":"images/products/K86068/silver-front.png","side":"images/products/K86068/silver-side.png","fit":"images/products/K86068/silver-fit.png","model3d":"images/products/K86068/silver.glb"},"Black":{"front":"images/products/K86068/black-front.png","side":"images/products/K86068/black-side.png","fit":"images/products/K86068/black-fit.png","model3d":"images/products/K86068/black.glb"},"Matte Black":{"front":"images/products/K86068/matte-black-front.png","side":"images/products/K86068/matte-black-side.png","fit":"images/products/K86068/matte-black-fit.png","model3d":"images/products/K86068/matte-black.glb"}}},
   {"id":"PZ2001","type":"sunglasses","name":"Sun 01","gender":"unisex","shape":"round","polarised":true,"material":"acetate","colours":["Black","Tortoise"],"shops":["shop1","shop2"],"isNew":true,"photo":"","size":"50□21-145","fits":"Medium face","price":"[FROM $XX]"},
   {"id":"PZ2002","type":"sunglasses","name":"Sun 02","gender":"men","shape":"aviator","polarised":true,"material":"metal","colours":["Gold","Silver"],"shops":["shop2","shop3","shop4"],"isNew":true,"photo":"","size":"58□14-140","fits":"Large face","price":"[FROM $XX]"},
   {"id":"PZ2003","type":"sunglasses","name":"Sun 03","gender":"women","shape":"cat-eye","polarised":false,"material":"acetate","colours":["Black","Rose"],"shops":["shop1","shop5"],"isNew":false,"photo":"","size":"53□18-140","fits":"Medium face","price":"[FROM $XX]"},
