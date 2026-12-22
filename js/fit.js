@@ -119,7 +119,7 @@ function drawBracket(a, b, label, off) {
 
 function render() {
   if (stage.width !== st.w || stage.height !== st.h) { stage.width = st.w; stage.height = st.h; }
-  ctx.drawImage(st.source, 0, 0, st.w, st.h);
+  ctx.drawImage(shownSource(), 0, 0, st.w, st.h);
   var fr = st.frame; if (!fr || !st.pts) return;
   var f = fr.size, p = st.pts, im = fr.img;
   var eyeMid = { x: (p.eyeL.x + p.eyeR.x) / 2, y: (p.eyeL.y + p.eyeR.y) / 2 }, down = { x: p.nose.x - eyeMid.x, y: p.nose.y - eyeMid.y };
@@ -272,7 +272,7 @@ async function detect(src, size) {
   var all = await faceapi.detectAllFaces(src, new faceapi.TinyFaceDetectorOptions({ inputSize: size || 416, scoreThreshold: .35 })).withFaceLandmarks();
   if (!all.length) return null;
   var top = all.reduce(function (a, b) { return b.detection.box.area > a.detection.box.area ? b : a; }), p = toPts(top.landmarks);
-  p.count = all.length; return p;
+  p.count = all.length; p.lm = top.landmarks.positions.map(function (q) { return { x: q.x, y: q.y }; }); return p;
 }
 function faceMsg(t) { var m = $('faceMsg'); m.textContent = t || ''; m.hidden = !t; }
 function turned(p) { var m = { x: (p.eyeL.x + p.eyeR.x) / 2, y: (p.eyeL.y + p.eyeR.y) / 2 }, a = dist(m, p.jawL), b = dist(m, p.jawR); return Math.max(a, b) / Math.min(a, b) > 1.3; }
@@ -289,23 +289,48 @@ function cropToFace(c, p) {
   var x = Math.max(0, Math.min(c.width - w, cx - w / 2)), y = Math.max(0, Math.min(c.height - h, cy - h / 2)), k = Math.min(2, 900 / w), o = document.createElement('canvas');
   o.width = Math.round(w * k); o.height = Math.round(h * k); o.getContext('2d').drawImage(c, x, y, w, h, 0, 0, o.width, o.height);
   function m(q) { return { x: (q.x - x) * k, y: (q.y - y) * k }; }
-  var q = { count: p.count }; ['eyeL', 'eyeR', 'jawL', 'jawR', 'nose', 'bridge'].forEach(function (n) { q[n] = m(p[n]); }); return { c: o, p: q };
+  var q = { count: p.count }; ['eyeL', 'eyeR', 'jawL', 'jawR', 'nose', 'bridge'].forEach(function (n) { q[n] = m(p[n]); }); if (p.lm) q.lm = p.lm.map(m); return { c: o, p: q };
 }
 function loadImg(file) { return new Promise(function (ok, no) { var u = URL.createObjectURL(file), i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { no(new Error('image')); }; i.src = u; }); }
 function fitTo(i, max) { var k = Math.min(1, max / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c; }
 
+// ---------- glasses the person is already wearing ----------
+// Found by the lines a frame makes around the eyes; painted away so our frame sits on a clean face.
+var glassView = document.createElement('canvas'), glassPatchCanvas = document.createElement('canvas'), glassPatch = null;
+function hideGlasses() { var b = $('noGlass'); return !!(st.glassOn && glassPatch && window.NoGlasses && (!b || b.checked)); }
+function shownSource() {
+  if (!hideGlasses()) return st.source;
+  if (glassView.width !== st.w || glassView.height !== st.h) { glassView.width = st.w; glassView.height = st.h; }
+  glassView.getContext('2d').drawImage(st.source, 0, 0, st.w, st.h);
+  NoGlasses.drawPatch(glassView, glassPatch);
+  return glassView;
+}
+function setGlasses(on) {
+  st.glassOn = on; if (!on) glassPatch = null;
+  var bar = $('glassBar'); if (bar) bar.hidden = !on;
+  var tip = $('glassTip');
+  if (tip) tip.textContent = st.live ? 'Glasses found, so we hid them. For the best look, take them off and tap "Photo in 3 s".' : 'Glasses found, so we hid them.';
+}
+function checkGlasses(c, lm) {
+  if (!window.NoGlasses || !lm) { setGlasses(false); return; }
+  try { var r = NoGlasses.check(c, lm); setGlasses(r.on); if (r.on) glassPatch = NoGlasses.makePatch(c, lm, glassPatchCanvas); }
+  catch (e) { setGlasses(false); }
+}
+
 async function useFacePhoto(file) {
-  stopLive(); justSaved = false; st.photoOk = false; faceMsg('Looking for a face…');
-  try {
-    var i = await loadImg(file), c = fitTo(i, 1000); await loadModels(); var p = await detect(c);
-    if (!p) { faceMsg('No face found. Use a bright, front-facing photo with the whole face in view.'); return; }
-    st.photoOk = dist(p.eyeL, p.eyeR) >= 45 && !turned(p);
-    var z = cropToFace(c, p); st.source = z.c; st.w = z.c.width; st.h = z.c.height; st.pts = z.p;
-    setTag('Your photo', false);
-    faceMsg(photoWarning(p)); infoKey = ''; refresh();
-  } catch (e) {
-    faceMsg(e.message === 'image' ? 'That file could not be opened as an image. Try a JPG or PNG.' : 'Face scanning could not load. Check your connection and reload the page.');
-  }
+  stopLive(); faceMsg('Looking for a face…');
+  try { var i = await loadImg(file); await useFaceCanvas(fitTo(i, 1000), 'Your photo'); }
+  catch (e) { faceMsg(e.message === 'image' ? 'That file could not be opened as an image. Try a JPG or PNG.' : 'Face scanning could not load. Check your connection and reload the page.'); }
+}
+async function useFaceCanvas(c, tag, note) {
+  justSaved = false; st.photoOk = false; setGlasses(false);
+  await loadModels(); var p = await detect(c);
+  if (!p) { faceMsg('No face found. Use a bright, front-facing photo with the whole face in view.'); return; }
+  st.photoOk = dist(p.eyeL, p.eyeR) >= 45 && !turned(p);
+  var z = cropToFace(c, p); st.source = z.c; st.w = z.c.width; st.h = z.c.height; st.pts = z.p;
+  checkGlasses(z.c, z.p.lm);
+  setTag(tag, false);
+  faceMsg(photoWarning(p) || note || ''); infoKey = ''; refresh();
 }
 
 // ---------- live camera (needs HTTPS — works on the Netlify site) ----------
@@ -315,7 +340,7 @@ function setTag(text, live) {
   t.textContent = text; t.classList.toggle('is-live', live);
   var m = $('tryon-mirror'); if (m) m.classList.toggle('is-live', live);
 }
-function stopLive() { if (!st.live) return; st.live.stream.getTracks().forEach(function (t) { t.stop(); }); st.live = null; $('liveLabel').textContent = 'Start camera'; faceMsg(''); if (st.sample) { st.source = st.sample.source; st.w = st.sample.w; st.h = st.sample.h; st.pts = st.sample.pts; setTag('Sample face', false); infoKey = ''; refresh(); } }
+function stopLive() { if (!st.live) return; st.live.stream.getTracks().forEach(function (t) { t.stop(); }); st.live = null; $('liveLabel').textContent = 'Start camera'; faceMsg(''); setGlasses(false); showTimer(false); if (st.sample) { st.source = st.sample.source; st.w = st.sample.w; st.h = st.sample.h; st.pts = st.sample.pts; setTag('Sample face', false); infoKey = ''; refresh(); } }
 async function startLive() {
   if (st.live) { stopLive(); return; }
   justSaved = false;
@@ -324,7 +349,7 @@ async function startLive() {
     var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 } }, audio: false }); await loadModels();
     var v = document.createElement('video'); v.playsInline = true; v.muted = true; v.srcObject = stream; await v.play();
     var c = document.createElement('canvas'); c.width = v.videoWidth || 640; c.height = v.videoHeight || 480; var g = c.getContext('2d');
-    var live = { stream: stream, target: null, miss: 0 }; st.live = live; st.ratio = null; st.ratioN = 0;
+    var live = { stream: stream, target: null, miss: 0, canvas: c, gs: 0 }; st.live = live; setGlasses(false); showTimer(true); st.ratio = null; st.ratioN = 0;
     $('liveLabel').textContent = 'Stop camera'; setTag('LIVE', true); faceMsg('Look at the camera.');
     st.source = c; st.w = c.width; st.h = c.height; st.pts = null;
     var paint = function () {
@@ -338,7 +363,14 @@ async function startLive() {
       while (st.live === live) {
         var p = await detect(c, 224);
         if (st.live !== live) break;          // camera was stopped while detecting
-        if (p) { live.miss = 0; delete p.count; live.target = p;
+        if (p) { live.miss = 0; delete p.count; var lm = p.lm; delete p.lm; live.target = p;
+          if (window.NoGlasses && !turned(p)) {
+            try {
+              var gc = NoGlasses.check(c, lm); live.gs = live.gs * .75 + (gc.on ? .25 : 0);
+              if (live.gs > .6 && !st.glassOn) setGlasses(true); else if (live.gs < .25 && st.glassOn) setGlasses(false);
+            } catch (e) {}
+          }
+          if (st.glassOn) { try { glassPatch = NoGlasses.makePatch(c, lm, glassPatchCanvas); } catch (e) { glassPatch = null; } }
           if (!turned(p)) { var r = dist(p.jawL, p.jawR) / dist(p.eyeL, p.eyeR); st.ratio = st.ratio ? st.ratio * .85 + r * .15 : r; st.ratioN++; st.facing = true; faceMsg(''); }
           else { st.facing = false; faceMsg('Face the camera for the size reading.'); } }
         else if (++live.miss > 4) { live.target = null; st.facing = false; faceMsg('Looking for a face…'); }
@@ -347,6 +379,22 @@ async function startLive() {
     };
     paint(); scan();
   } catch (e) { stopLive(); faceMsg('The camera is not available. Allow camera access, or use a photo instead.'); }
+}
+
+// ---------- 3-second photo (take glasses off, then put them back on to look) ----------
+function showTimer(on) { var b = $('timerBtn'); if (b) b.hidden = !on; var s = $('timerSep'); if (s) s.hidden = !on; }
+function photoTimer() {
+  var live = st.live; if (!live || st.counting) return;
+  var n = 3, el = $('countdown'); st.counting = true;
+  (function tick() {
+    if (st.live !== live) { st.counting = false; if (el) el.hidden = true; return; }
+    if (n > 0) { if (el) { el.textContent = n; el.hidden = false; } n--; setTimeout(tick, 1000); return; }
+    if (el) el.hidden = true; st.counting = false;
+    var snap = document.createElement('canvas'); snap.width = live.canvas.width; snap.height = live.canvas.height;
+    snap.getContext('2d').drawImage(live.canvas, 0, 0);
+    stopLive(); faceMsg('Looking for a face…');
+    useFaceCanvas(snap, 'Your photo', 'Photo taken. You can put your glasses back on now.').catch(function () { faceMsg('Face scanning could not load. Check your connection and reload the page.'); });
+  })();
 }
 
 // ---------- page setup ----------
@@ -380,6 +428,8 @@ if (picker) {
 $('facePick').onchange = function (e) { var f = e.target.files[0]; if (f) useFacePhoto(f); e.target.value = ''; };
 ['pd', 'lift', 'guides'].forEach(function (i) { $(i).addEventListener('input', function () { infoKey = ''; refresh(); }); });
 $('liveBtn').onclick = startLive; $('liveBtn').hidden = !liveAllowed();
+if ($('timerBtn')) $('timerBtn').onclick = photoTimer;
+if ($('noGlass')) $('noGlass').addEventListener('change', function () { refresh(); });
 if ($('saveFit')) $('saveFit').onclick = onSaveFit;
 if (myFit() && myFit().pd) $('pd').value = myFit().pd;   // reuse the pupil distance they saved with
 

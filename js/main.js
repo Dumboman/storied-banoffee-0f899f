@@ -577,6 +577,7 @@ if (page === 'product') {
   function loadTryOn() {
     return tryonLoaded || (tryonLoaded = loadScript('js/vendor/face-api.js')
       .then(function () { return loadScript('js/vendor/face-models.js'); })
+      .then(function () { return loadScript('js/noglasses.js'); })
       .then(function () { return loadScript('js/fit.js'); }));
   }
   // ---- Try-on pop-up: the frame being tried can change ("Try another") without closing ----
