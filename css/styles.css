@@ -869,3 +869,15 @@ body.no-scroll { overflow: hidden; }
 /* 45° picture: four gallery buttons when it exists */
 .gallery-thumbs { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
 .gallery-thumbs button[hidden] { display: none; }
+
+/* 3D on frame cards */
+.card-3d { position: absolute; inset: 0; z-index: 1; background: inherit; }
+.card.is-3d .card-photo-link { visibility: hidden; }
+.card-3d model-viewer { width: 100%; height: 100%; background: transparent; --poster-color: transparent; }
+.card-badges, .card-icons, .card-dots { z-index: 2; }
+.card-3d-btn[aria-pressed="true"] { background: var(--navy); color: #fff; border-radius: 50%; }
+.card-3d-hint { position: absolute; left: 10px; bottom: 10px; font-size: 11px; color: var(--navy); opacity: 0.7; pointer-events: none; z-index: 1; }
+.card-3d-spin { display: none; position: absolute; top: 50%; left: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border: 3px solid rgba(0,0,0,0.12); border-top-color: var(--navy); border-radius: 50%; animation: card3dspin 0.8s linear infinite; z-index: 2; }
+.card-3d.loading .card-3d-spin { display: block; }
+.card-3d.loading model-viewer { opacity: 0.25; }
+@keyframes card3dspin { to { transform: rotate(360deg); } }
