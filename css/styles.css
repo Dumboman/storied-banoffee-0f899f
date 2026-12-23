@@ -930,3 +930,14 @@ body.no-scroll { overflow: hidden; }
 .choose-back { background: none; border: 0; color: #fff; font: inherit; font-size: 14px; cursor: pointer; padding: 4px; align-self: center; }
 .choose-back:hover { text-decoration: underline; }
 .tryon-msg:not([hidden]) ~ .side-hint { right: 50%; bottom: 84px; transform: translateX(50%); white-space: nowrap; }
+
+/* "Best for you" in the try-on strip */
+.best-note { margin-left: 8px; font-size: 12px; font-weight: 500; color: var(--slate); }
+.best-note select, .myfit-shape select { font: inherit; font-size: 12px; color: var(--navy); border: 1px solid var(--line); background: var(--white); padding: 2px 4px; margin-left: 2px; }
+.tryon-thumb-tags { display: flex; gap: 6px; font-size: 11px; font-weight: 600; line-height: 1; min-height: 11px; }
+.tt-fit { color: #1f7a45; }
+.tt-shape { color: var(--sky); }
+.tt-off { color: var(--slate); font-weight: 500; }
+.myfit-shape { margin-left: 6px; font-size: 13px; color: var(--slate); white-space: nowrap; }
+.myfit-shape select { font-size: 13px; }
+.tryon-strip-head { flex-wrap: wrap; row-gap: 4px; }
