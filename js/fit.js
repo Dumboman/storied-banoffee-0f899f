@@ -101,9 +101,25 @@ function drawSampleFace() {
 function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 function clampPd() { var v = parseFloat($('pd').value); return v >= 50 && v <= 75 ? v : 63; }
 function faceMm() {
-  var ratio = st.live && st.ratio ? st.ratio : dist(st.pts.jawL, st.pts.jawR) / dist(st.pts.eyeL, st.pts.eyeR);
+  // wr = width ÷ eye distance with the distance effect removed (3D tracker); else the plain picture ratio
+  var raw = st.pts.wr || dist(st.pts.jawL, st.pts.jawR) / dist(st.pts.eyeL, st.pts.eyeR);
+  var ratio = st.live ? (st.locked || st.ratio || raw) : raw;
   return ratio * clampPd();
 }
+// live camera: is the face at a good distance? (only known with the 3D tracker)
+function distState(p) { return !p || !p.dist ? 'ok' : p.dist < 30 ? 'near' : p.dist > 70 ? 'far' : 'ok'; }
+// each live reading while facing the camera. When the size stays steady (~2 s) it locks.
+function noteWidth(p) {
+  st.distState = distState(p);
+  if (st.distState !== 'ok' || st.locked) return;
+  var r = p.wr || dist(p.jawL, p.jawR) / dist(p.eyeL, p.eyeR);
+  st.ratio = st.ratio ? st.ratio * .85 + r * .15 : r; st.ratioN++;
+  var h = st.hist || (st.hist = []); h.push(r); if (h.length > 40) h.shift();
+  if (h.length < 40) return;
+  var lo = Math.min.apply(null, h), hi = Math.max.apply(null, h);
+  if ((hi - lo) * clampPd() <= 4 || st.ratioN >= 150) st.locked = h.slice().sort(function (a, b) { return a - b; })[20];   // middle reading
+}
+function resetMeasure() { st.locked = null; st.hist = []; st.ratio = null; st.ratioN = 0; shapeAcc = null; saveKey = ''; }
 function rate(f) {
   var gap = frontMm(f) - faceMm(), a = Math.abs(gap);
   return { gap: gap, cls: a <= FIT_MM ? 'good' : a <= POOR_MM ? 'warn' : 'bad',
@@ -222,7 +238,9 @@ function measureState() {
   if (st.live) {
     if (!st.pts) return { ok: false, msg: 'Look at the camera to measure your face.' };
     if (!st.facing) return { ok: false, msg: 'Face the camera straight on.' };
-    if ((st.ratioN || 0) < 12) return { ok: false, msg: 'Hold still, measuring…' };
+    if (!st.locked && st.distState === 'near') return { ok: false, msg: 'Move back a little.' };
+    if (!st.locked && st.distState === 'far') return { ok: false, msg: 'Come a bit closer.' };
+    if (!st.locked) return { ok: false, msg: 'Good. Hold still, measuring…' };
     return { ok: true };
   }
   if (st.sample && st.source !== st.sample.source) {
@@ -253,6 +271,9 @@ function renderSave() {
         '<p class="sz-suits">suits your face' + (sh ? ' · <b>' + FACE_NAMES[sh].toLowerCase() + '</b> face shape' : '') + '</p>';
     }
     note.innerHTML = m.ok ? sizeNote(face, type) + (sh ? ' You can change the face shape on the next page.' : '') : m.msg;
+    var guide = $('measureGuide'), again = $('remeasure');
+    if (guide) { guide.hidden = !st.live; guide.textContent = m.ok ? '✓ Measured. You can move now.' : m.msg; guide.classList.toggle('done', !!m.ok); }
+    if (again) again.hidden = !(st.live && st.locked);
     return;
   }
   if (justSaved && saved) {
@@ -276,7 +297,7 @@ function onSaveFit() {
 var shapeAcc = null;
 function noteShape() {
   var fs = st.pts && st.pts.fs, lm = st.lm;
-  if (!st.real || !st.pts || (st.live && !st.facing)) return;
+  if (!st.real || !st.pts || (st.live && (!st.facing || st.locked || st.distState !== 'ok'))) return;
   if (!shapeAcc || shapeAcc.src !== st.source) shapeAcc = { src: st.source, n: 0, m: 0, R: 0, J2: 0, F: 0, C: 0, gap: 0 };
   var a = shapeAcc;
   if (fs) { var k = 1 / Math.min(++a.n, 30);   // average of the last ~30 readings
@@ -314,7 +335,7 @@ function autoSave() {
 var t3 = null, t3Try = null;
 function load3D() {
   if (t3Try) return t3Try;
-  t3Try = import(new URL('js/tryon3d.js?v=20261223e', document.baseURI).href)
+  t3Try = import(new URL('js/tryon3d.js?v=20261223f', document.baseURI).href)
     .then(function (m) { return m.init().then(function () { t3 = m; frame3D(); return m; }); })
     .catch(function (e) { if (window.console) console.warn('3D try-on not available:', e); t3 = null; return null; });
   return t3Try;
@@ -438,7 +459,7 @@ async function startLive() {
     if (!t3Try) faceMsg('Loading the 3D try-on…'); await loadTracker();
     var v = document.createElement('video'); v.playsInline = true; v.muted = true; v.srcObject = stream; await v.play();
     var c = document.createElement('canvas'); c.width = v.videoWidth || 640; c.height = v.videoHeight || 480; var g = c.getContext('2d');
-    var live = { stream: stream, target: null, miss: 0, canvas: c, gs: 0 }; st.live = live; st.real = true; infoKey = ''; sideHint(false); setGlasses(false); showTimer(true); st.ratio = null; st.ratioN = 0;
+    var live = { stream: stream, target: null, miss: 0, canvas: c, gs: 0 }; st.live = live; st.real = true; infoKey = ''; sideHint(false); setGlasses(false); showTimer(true); resetMeasure();
     $('liveLabel').textContent = 'Stop camera'; setTag('LIVE', true); faceMsg('Look at the camera.');
     st.source = c; st.w = c.width; st.h = c.height; st.pts = null;
     var paint = function () {
@@ -460,7 +481,7 @@ async function startLive() {
             } catch (e) {}
           }
           if (st.glassOn) { try { glassPatch = NoGlasses.makePatch(c, lm, glassPatchCanvas); } catch (e) { glassPatch = null; } }
-          if (!turned(p)) { var r = dist(p.jawL, p.jawR) / dist(p.eyeL, p.eyeR); st.ratio = st.ratio ? st.ratio * .85 + r * .15 : r; st.ratioN++; st.facing = true; faceMsg(''); }
+          if (!turned(p)) { st.facing = true; faceMsg(''); noteWidth(p); }
           else { st.facing = false; faceMsg('Face the camera for the size reading.'); } }
         else if (++live.miss > 4) { live.target = null; st.facing = false; faceMsg('Looking for a face…'); }
         await new Promise(function (r) { setTimeout(r, 0); });
@@ -482,7 +503,7 @@ async function startLive() {
             if (st.glassOn) glassPatch = NoGlasses.makePatch(c, lm, glassPatchCanvas);
           } catch (e) { glassPatch = null; }
         }
-        if (!turned(p)) { var r = dist(p.jawL, p.jawR) / dist(p.eyeL, p.eyeR); st.ratio = st.ratio ? st.ratio * .85 + r * .15 : r; st.ratioN++; if (!st.facing) faceMsg(''); st.facing = true; }
+        if (!turned(p)) { if (!st.facing) faceMsg(''); st.facing = true; noteWidth(p); }
         else { if (st.facing !== false) faceMsg('Face the camera for the size reading.'); st.facing = false; }
       } else if (++live.miss > 4) { st.pts = null; st.mat = null; st.lm = null; if (t3) t3.resetSmooth(); st.facing = false; faceMsg('Looking for a face…'); }
       refresh(); requestAnimationFrame(paint3);
@@ -542,6 +563,7 @@ if ($('timerBtn')) $('timerBtn').onclick = photoTimer;
 if ($('noGlass')) $('noGlass').addEventListener('change', function () { refresh(); });
 ['beauty', 'beautyAmt'].forEach(function (id) { var e = $(id); if (e) e.addEventListener('input', function () { refresh(); }); });
 if ($('saveFit')) $('saveFit').onclick = onSaveFit;
+if ($('remeasure')) $('remeasure').onclick = function () { resetMeasure(); refresh(); };
 if (myFit() && myFit().pd) $('pd').value = myFit().pd;   // reuse the pupil distance they saved with
 
 st.sample = drawSampleFace();

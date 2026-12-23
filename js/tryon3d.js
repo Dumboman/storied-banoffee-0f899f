@@ -67,6 +67,14 @@ export async function detect(src, live) {
   p.fs = { R: d(10, 152) / cheek, J: d(58, 288) / cheek, J2: d(172, 397) / cheek, F: d(54, 284) / cheek, C: d(136, 365) / cheek };
   const m = r.facialTransformationMatrixes && r.facialTransformationMatrixes[k];
   p.mat = m ? Array.from(m.data) : null;
+  if (p.mat) {
+    // Up close you see less of the sides of the head, so the face looks narrower; further away it looks wider.
+    // Scale every reading to what it would be at 35 cm (fitted on a 3D head at 22–65 cm: steady to about ±4 mm).
+    const g = (D) => (D - 15.66) / Math.sqrt(D * D - 18.5 * 18.5);
+    p.dist = -p.mat[14];                                   // cm from the camera (for an average-size head)
+    const D = Math.max(22, Math.min(90, p.dist));
+    p.wr = Math.hypot(p.jawL.x - p.jawR.x, p.jawL.y - p.jawR.y) / Math.hypot(p.eyeL.x - p.eyeR.x, p.eyeL.y - p.eyeR.y) * g(35) / g(D);
+  }
   return p;
 }
 
