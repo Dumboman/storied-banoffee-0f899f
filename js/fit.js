@@ -13,6 +13,8 @@ var FIT_MM = 6;        // within 6 mm  = likely fits
 var POOR_MM = 12;      // within 12 mm = a little wide / narrow
 
 var stage = $('stage'), ctx = stage.getContext('2d');
+// fit.html?measure=1: only measure the face (no frame on it), then send them back to the list
+var MEASURING = document.body.dataset.page === 'fit' && !!params.get('measure');
 var st = { source: null, w: 600, h: 720, pts: null, frame: null, live: null, ratio: null };
 
 // ---------- which frame ----------
@@ -124,6 +126,7 @@ function render() {
   var srcImg = shownSource();
   if (beautyOn() && st.lm && window.Beauty) srcImg = Beauty.apply(srcImg, st.lm, beautyAmt());   // soft skin first, frame drawn on top
   ctx.drawImage(srcImg, 0, 0, st.w, st.h);
+  if (MEASURING) return;
   var fr = st.frame; if (!fr || !st.pts) return;
   var f = fr.size, p = st.pts, im = fr.img;
   var eyeMid = { x: (p.eyeL.x + p.eyeR.x) / 2, y: (p.eyeL.y + p.eyeR.y) / 2 }, down = { x: p.nose.x - eyeMid.x, y: p.nose.y - eyeMid.y };
@@ -240,6 +243,12 @@ function renderSave() {
   if (k === saveKey) return; saveKey = k;
   btn.disabled = !m.ok;
   btn.textContent = saved ? 'Update my saved size' : 'Save my face size';
+  if (MEASURING) {
+    var sh = faceShape();
+    btn.textContent = m.ok ? 'See my best ' + (backList() === 'sunglasses.html' ? 'sunglasses' : 'frames') + ' →' : 'Measuring…';
+    note.innerHTML = m.ok ? 'Your face: about <b>' + face + ' mm</b> wide' + (sh ? ', looks <b>' + FACE_NAMES[sh].toLowerCase() + '</b>' : '') + '. You can change the shape on the next page.' : m.msg;
+    return;
+  }
   if (justSaved && saved) {
     note.innerHTML = 'Saved: <b>' + saved.face + ' mm</b>. Frames that fit you are now marked. <a href="' + backList() + '?sort=fit">See frames that fit →</a>';
   } else if (m.ok) {
@@ -252,6 +261,7 @@ function renderSave() {
 function onSaveFit() {
   if (!measureState().ok) return;
   saveMyFit(faceMm(), clampPd(), faceShape()); justSaved = true; saveKey = ''; renderSave();
+  if (MEASURING) { stopLive(); location.href = backList() + '?sort=fit'; }
 }
 
 // ---------- face shape guess (from the 3D face points) ----------
@@ -290,7 +300,7 @@ function autoSave() {
 var t3 = null, t3Try = null;
 function load3D() {
   if (t3Try) return t3Try;
-  t3Try = import(new URL('js/tryon3d.js?v=20261223c', document.baseURI).href)
+  t3Try = import(new URL('js/tryon3d.js?v=20261223d', document.baseURI).href)
     .then(function (m) { return m.init().then(function () { t3 = m; frame3D(); return m; }); })
     .catch(function (e) { if (window.console) console.warn('3D try-on not available:', e); t3 = null; return null; });
   return t3Try;
@@ -357,7 +367,7 @@ function fitTo(i, max) { var k = Math.min(1, max / Math.max(i.naturalWidth, i.na
 // ---------- glasses the person is already wearing ----------
 // Found by the lines a frame makes around the eyes; painted away so our frame sits on a clean face.
 var glassView = document.createElement('canvas'), glassPatchCanvas = document.createElement('canvas'), glassPatch = null;
-function hideGlasses() { var b = $('noGlass'); return !!(st.glassOn && glassPatch && window.NoGlasses && (!b || b.checked)); }
+function hideGlasses() { if (MEASURING) return false; var b = $('noGlass'); return !!(st.glassOn && glassPatch && window.NoGlasses && (!b || b.checked)); }
 function shownSource() {
   if (!hideGlasses()) return st.source;
   if (glassView.width !== st.w || glassView.height !== st.h) { glassView.width = st.w; glassView.height = st.h; }

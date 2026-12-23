@@ -600,7 +600,7 @@ if (page === 'product') {
   // ---- Try-on pop-up (the face scanner only loads when it is opened) ----
   var modal = $('ar-modal');
   var tryonLoaded = null;
-  var TRYON_V = '20261223c';   // change this after updating the try-on files, so browsers fetch the new copy
+  var TRYON_V = '20261223d';   // change this after updating the try-on files, so browsers fetch the new copy
   function loadScript(src) {
     return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
   }
