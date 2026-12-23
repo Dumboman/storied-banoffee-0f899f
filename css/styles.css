@@ -917,3 +917,8 @@ body.no-scroll { overflow: hidden; }
 .choose-tag { margin-left: auto; align-self: flex-start; font-size: 11px; font-weight: 700; font-style: normal; letter-spacing: .05em; background: #fff; color: var(--scarlet); padding: 3px 7px; }
 .choose-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .tryon-choose small { color: #dce6f2; font-size: 12px; margin-top: 4px; }
+
+/* Try-on: on a photo, point to the live camera for the side view */
+.side-hint { position: absolute; right: 10px; bottom: 10px; z-index: 3; padding: 8px 12px; border: 0; background: rgba(255,255,255,.94); color: var(--slate); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+.side-hint[hidden] { display: none; }
+.side-hint b { color: var(--sky); text-decoration: underline; }
