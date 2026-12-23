@@ -27,11 +27,12 @@ function myFit() {
   try { var f = JSON.parse(localStorage.getItem(MYFIT_KEY)); return f && f.face > 100 && f.face < 190 ? f : null; }
   catch (e) { return null; }
 }
-function saveMyFit(faceMm, pd, shape) {
+function saveMyFit(faceMm, pd, shape, bridge) {
   var old = null; try { old = JSON.parse(localStorage.getItem(MYFIT_KEY)); } catch (e) {}
   // a shape the customer picked themselves is kept until they measure again on purpose
   var keep = old && old.shapeByUser && FACE_SUITS[old.shape];
-  var rec = { face: Math.round(faceMm), pd: pd, date: Date.now(), shape: keep ? old.shape : (shape || (old && old.shape) || null), shapeByUser: !!keep };
+  var rec = { face: Math.round(faceMm), pd: pd, date: Date.now(), shape: keep ? old.shape : (shape || (old && old.shape) || null), shapeByUser: !!keep,
+    bridge: bridge || (old && old.bridge) || null };
   try { localStorage.setItem(MYFIT_KEY, JSON.stringify(rec)); }
   catch (e) { return false; }
   window.dispatchEvent(new Event('myfitchange')); return true;
@@ -51,6 +52,27 @@ function frameSize(p) {
   if (p.fit) return p.fit;
   var m = /(\d+)\D+(\d+)\D+(\d+)/.exec(p.size || '');
   return m ? { lens: +m[1], bridge: +m[2], temple: +m[3] } : null;
+}
+// The frame size that suits a face, written like the size on a frame arm: lens □ bridge – arm
+// lens: the frame front (2 lenses + bridge + 14 mm end pieces) should be about as wide as the face, give or take 4 mm
+// bridge: from the gap between the eyes (rough); arm: from head size (a camera can't see the ears)
+function armFor(face) { return face < 136 ? 140 : face <= 146 ? 145 : 150; }
+function sizeFor(face, bridge) {
+  var b = bridge || 18, lo = Math.round((face - 4 - b - 14) / 2), hi = Math.round((face + 4 - b - 14) / 2), t = armFor(face);
+  return { lens: [lo, hi], bridge: [b - 1, b + 1], arm: t,
+    html: '<span class="sz">' + lo + '–' + hi + '</span><span class="sz-box">□</span><span class="sz">' + (b - 1) + '–' + (b + 1) + '</span><span class="sz-dash">–</span><span class="sz">' + t + '</span>',
+    text: lo + '–' + hi + ' □ ' + (b - 1) + '–' + (b + 1) + ' – ' + t };
+}
+// "N frames fit this size", or the closest ones if none do
+function sizeNote(face, type) {
+  var list = PRODUCTS.filter(function (p) { return p.type === type && frameWidth(p); });
+  var fits = list.filter(function (p) { return Math.abs(frameWidth(p) - face) <= 4; });   // same ±4 mm as the range shown
+  var word = type === 'sunglasses' ? 'sunglasses' : 'frames';
+  if (fits.length) return fits.length + ' of our ' + word + ' come in this size.';
+  var close = list.slice().sort(function (a, b) { return Math.abs(frameWidth(a) - face) - Math.abs(frameWidth(b) - face); })[0];
+  if (!close) return '';
+  var s = frameSize(close);
+  return 'None of our ' + word + ' are quite this ' + (frameWidth(close) < face ? 'wide' : 'narrow') + ' yet. Closest: <b>' + close.id + '</b> (' + s.lens + ' □ ' + s.bridge + ' – ' + s.temple + ').';
 }
 function frameWidth(p) { var s = frameSize(p); return s ? 2 * s.lens + s.bridge + 14 : null; }   // +14 mm for the end pieces
 // ---------- FACE SHAPE: which frame shapes usually suit each face (from the face-shape chart) ----------
@@ -431,7 +453,7 @@ if (page === 'frame' || page === 'sunglasses') {
     var sh = myShape();
     var best = items.filter(function (p) { var r = fitFor(p); return r && r.cls === 'good' && (!sh || suits(p, sh)); }).length;
     fitBar.innerHTML =
-      '<div class="myfit-text"><b>Your face: ' + f.face + ' mm wide' + (sh ? ', ' + FACE_NAMES[sh].toLowerCase() + ' shape' : '') + '.</b> ' +
+      '<div class="myfit-text"><b>Your size: ' + sizeFor(f.face, f.bridge).text + (sh ? ' · ' + FACE_NAMES[sh].toLowerCase() + ' face' : '') + '.</b> ' +
         best + (best === 1 ? ' style fits' : ' styles fit') + (sh ? ' and suit' + (best === 1 ? 's' : '') : '') + ' you. ' +
         '<label class="myfit-shape">Face shape <select id="myfit-shape">' + (sh ? '' : '<option value="">Choose…</option>') + faceShapeOptions(sh) + '</select></label></div>' +
       '<div class="myfit-links"><a href="fit.html?measure=1&back=' + listFile + '">Measure again</a>' +
@@ -600,7 +622,7 @@ if (page === 'product') {
   // ---- Try-on pop-up (the face scanner only loads when it is opened) ----
   var modal = $('ar-modal');
   var tryonLoaded = null;
-  var TRYON_V = '20261223d';   // change this after updating the try-on files, so browsers fetch the new copy
+  var TRYON_V = '20261223e';   // change this after updating the try-on files, so browsers fetch the new copy
   function loadScript(src) {
     return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
   }
@@ -653,7 +675,7 @@ if (page === 'product') {
   function renderStripHead() {
     var f = myFit(), sh = myShape(), head = $('ar-strip-title');
     if (!f) { head.textContent = 'Try another'; return; }
-    head.innerHTML = 'Best for you <span class="best-note">' + f.face + ' mm face · ' +
+    head.innerHTML = 'Best for you <span class="best-note">size ' + sizeFor(f.face, f.bridge).text + ' · ' +
       '<label>shape <select id="ar-shape" aria-label="Your face shape">' + (sh ? '' : '<option value="">?</option>') + faceShapeOptions(sh) + '</select></label></span>';
     $('ar-shape').addEventListener('change', function () { if (this.value) setMyShape(this.value); });
   }

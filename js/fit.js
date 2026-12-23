@@ -239,14 +239,20 @@ function renderSave() {
   if (!BEST_FIT_ON) { document.querySelectorAll('.myfit-save').forEach(function (e) { e.hidden = true; }); return; }
   var btn = $('saveFit'), note = $('saveNote'); if (!btn) return;
   var m = measureState(), saved = myFit(), face = m.ok ? Math.round(faceMm()) : 0;
-  var k = [m.ok, m.msg, face, saved && saved.face, justSaved, faceShape()].join('|');
+  var k = [m.ok, m.msg, face, saved && saved.face, justSaved, faceShape(), bridgeGuess()].join('|');
   if (k === saveKey) return; saveKey = k;
   btn.disabled = !m.ok;
   btn.textContent = saved ? 'Update my saved size' : 'Save my face size';
   if (MEASURING) {
-    var sh = faceShape();
-    btn.textContent = m.ok ? 'See my best ' + (backList() === 'sunglasses.html' ? 'sunglasses' : 'frames') + ' →' : 'Measuring…';
-    note.innerHTML = m.ok ? 'Your face: about <b>' + face + ' mm</b> wide' + (sh ? ', looks <b>' + FACE_NAMES[sh].toLowerCase() + '</b>' : '') + '. You can change the shape on the next page.' : m.msg;
+    var sh = faceShape(), type = backList() === 'sunglasses.html' ? 'sunglasses' : 'frame', box = $('sizeResult');
+    btn.textContent = m.ok ? 'See ' + (type === 'sunglasses' ? 'sunglasses' : 'frames') + ' in my size →' : 'Measuring…';
+    if (box) {
+      box.hidden = !m.ok;
+      if (m.ok) box.innerHTML = '<div class="sz-line">' + sizeFor(face, bridgeGuess()).html + '</div>' +
+        '<div class="sz-legend"><span>lens width</span><span>bridge</span><span>arm length</span></div>' +
+        '<p class="sz-suits">suits your face' + (sh ? ' · <b>' + FACE_NAMES[sh].toLowerCase() + '</b> face shape' : '') + '</p>';
+    }
+    note.innerHTML = m.ok ? sizeNote(face, type) + (sh ? ' You can change the face shape on the next page.' : '') : m.msg;
     return;
   }
   if (justSaved && saved) {
@@ -260,7 +266,7 @@ function renderSave() {
 }
 function onSaveFit() {
   if (!measureState().ok) return;
-  saveMyFit(faceMm(), clampPd(), faceShape()); justSaved = true; saveKey = ''; renderSave();
+  saveMyFit(faceMm(), clampPd(), faceShape(), bridgeGuess()); justSaved = true; saveKey = ''; renderSave();
   if (MEASURING) { stopLive(); location.href = backList() + '?sort=fit'; }
 }
 
@@ -269,11 +275,19 @@ function onSaveFit() {
 // Only a guess: the customer can change it.
 var shapeAcc = null;
 function noteShape() {
-  var fs = st.pts && st.pts.fs;
-  if (!st.real || !fs || (st.live && !st.facing)) return;
-  if (!shapeAcc || shapeAcc.src !== st.source) shapeAcc = { src: st.source, n: 0, R: 0, J2: 0, F: 0, C: 0 };
-  var a = shapeAcc, k = 1 / Math.min(++a.n, 30);   // average of the last ~30 readings
-  ['R', 'J2', 'F', 'C'].forEach(function (key) { a[key] += (fs[key] - a[key]) * k; });
+  var fs = st.pts && st.pts.fs, lm = st.lm;
+  if (!st.real || !st.pts || (st.live && !st.facing)) return;
+  if (!shapeAcc || shapeAcc.src !== st.source) shapeAcc = { src: st.source, n: 0, m: 0, R: 0, J2: 0, F: 0, C: 0, gap: 0 };
+  var a = shapeAcc;
+  if (fs) { var k = 1 / Math.min(++a.n, 30);   // average of the last ~30 readings
+    ['R', 'J2', 'F', 'C'].forEach(function (key) { a[key] += (fs[key] - a[key]) * k; }); }
+  // gap between the inner eye corners, as a share of the pupil distance (for the bridge size)
+  if (lm && lm[39] && lm[42]) { var g = dist(lm[39], lm[42]) / dist(st.pts.eyeL, st.pts.eyeR), k2 = 1 / Math.min(++a.m, 30); a.gap += (g - a.gap) * k2; }
+}
+// bridge size (mm) from the gap between the eyes: a 31 mm gap ≈ an 18 mm bridge
+function bridgeGuess() {
+  var a = shapeAcc; if (!a || a.src !== st.source || a.m < (st.live ? 10 : 1)) return 18;
+  return Math.max(15, Math.min(21, Math.round(18 + (a.gap * clampPd() - 31) * 0.8)));
 }
 function faceShape() {
   var a = shapeAcc; if (!a || a.src !== st.source || a.n < (st.live ? 10 : 1)) return null;
@@ -292,7 +306,7 @@ function autoSave() {
   if (Math.abs(face - autoSaved.face) < 3 && shape === autoSaved.shape) return;
   if (now - autoSaved.t < 1500) return;
   autoSaved = { t: now, face: face, shape: shape };
-  saveMyFit(face, clampPd(), shape);
+  saveMyFit(face, clampPd(), shape, bridgeGuess());
 }
 
 // ---------- 3D try-on (MediaPipe face tracking + the frame's 3D model) ----------
@@ -300,7 +314,7 @@ function autoSave() {
 var t3 = null, t3Try = null;
 function load3D() {
   if (t3Try) return t3Try;
-  t3Try = import(new URL('js/tryon3d.js?v=20261223d', document.baseURI).href)
+  t3Try = import(new URL('js/tryon3d.js?v=20261223e', document.baseURI).href)
     .then(function (m) { return m.init().then(function () { t3 = m; frame3D(); return m; }); })
     .catch(function (e) { if (window.console) console.warn('3D try-on not available:', e); t3 = null; return null; });
   return t3Try;
