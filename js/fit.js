@@ -101,6 +101,7 @@ function drawSampleFace() {
 function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 function clampPd() { var v = parseFloat($('pd').value); return v >= 50 && v <= 75 ? v : 63; }
 function faceMm() {
+  if (st.scan) return st.scan.ratio * clampPd();     // measure page: the finished scan (camera is off)
   // wr = width ÷ eye distance with the distance effect removed (3D tracker); else the plain picture ratio
   var raw = st.pts.wr || dist(st.pts.jawL, st.pts.jawR) / dist(st.pts.eyeL, st.pts.eyeR);
   var ratio = st.live ? (st.locked || st.ratio || raw) : raw;
@@ -108,14 +109,15 @@ function faceMm() {
 }
 // ---------- measure page: face outline (everyone stands at about the same distance) ----------
 // Sized for a face about 35 cm from the camera — the distance the sizes are scaled to.
-function outlineBox() { var u = Math.min(st.w, st.h * 1.25); return { cx: st.w / 2, cy: st.h * 0.47, rx: u * 0.175, ry: u * 0.245 }; }
+// Sized from the picture height, so it is big on phones (tall picture) and laptops (wide picture) alike.
+function outlineBox() { var ry = st.h * 0.31, rx = Math.min(ry * 0.714, st.w * 0.42); return { cx: st.w / 2, cy: st.h * 0.47, rx: rx, ry: rx / 0.714 }; }
 function outlineState(p) {
   var o = outlineBox(), mid = { x: (p.eyeL.x + p.eyeR.x) / 2, y: (p.eyeL.y + p.eyeR.y) / 2 }, wd = dist(p.jawL, p.jawR) / (2 * o.rx);
   if (Math.abs(mid.x - o.cx) > o.rx * 0.45 || mid.y < o.cy - o.ry * 0.6 || mid.y > o.cy + o.ry * 0.2) return 'out';
   return wd < 0.72 ? 'far' : wd > 1.02 ? 'near' : 'ok';
 }
 function drawOutline() {
-  var o = outlineBox(), good = st.locked || (st.facing && st.distState === 'ok'), u = st.w / 600;
+  var o = outlineBox(), good = st.card ? (st.facing && st.distState === 'ok') : (st.scan || st.locked || (st.facing && st.distState === 'ok')), u = Math.max(st.w, st.h) / 640;
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, st.w, st.h); ctx.ellipse(o.cx, o.cy, o.rx, o.ry, 0, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(11,42,91,.35)'; ctx.fill('evenodd');                 // dim outside the face
@@ -128,14 +130,134 @@ function distState(p) { return !p || !p.dist ? 'ok' : p.dist < 30 ? 'near' : p.d
 // each live reading while facing the camera. When the size stays steady (~2 s) it locks.
 function noteWidth(p) {
   st.distState = MEASURING ? outlineState(p) : distState(p);
+  if (st.card) { cardHold(p); return; }
   if (st.distState !== 'ok' || st.locked) return;
   var r = p.wr || dist(p.jawL, p.jawR) / dist(p.eyeL, p.eyeR);
   st.ratio = st.ratio ? st.ratio * .85 + r * .15 : r; st.ratioN++;
   var h = st.hist || (st.hist = []); h.push(r); if (h.length > 40) h.shift();
   if (h.length < 40) return;
   var lo = Math.min.apply(null, h), hi = Math.max.apply(null, h);
-  if ((hi - lo) * clampPd() <= 4 || st.ratioN >= 150) st.locked = h.slice().sort(function (a, b) { return a - b; })[20];   // middle reading
+  if ((hi - lo) * clampPd() <= 4 || st.ratioN >= 150) {
+    st.locked = h.slice().sort(function (a, b) { return a - b; })[20];   // middle reading
+    if (MEASURING) setTimeout(freezeScan, 0);
+  }
 }
+
+// ---------- measure page: 0 = scanning, 1 = scanned (camera off, picture frozen) ----------
+function freezeScan() {
+  var live = st.live; if (!live || !st.locked || st.card) return;
+  var snap = document.createElement('canvas'); snap.width = live.canvas.width; snap.height = live.canvas.height; snap.getContext('2d').drawImage(live.canvas, 0, 0);
+  var a = shapeAcc;
+  st.scan = { ratio: st.locked, shape: faceShape(), gap: a && a.m >= 10 ? a.gap : null, source: snap, pts: st.pts, lm: st.lm };
+  stopCamera(); st.source = snap; setTag('Scanned', false);
+  saveKey = ''; refresh();
+}
+function stopCamera() {   // camera off, but keep the picture (stopLive would go back to the sample face)
+  if (!st.live) return;
+  st.live.stream.getTracks().forEach(function (t) { t.stop(); }); st.live = null;
+  if (t3) t3.resetSmooth(); $('liveLabel').textContent = 'Start camera'; faceMsg(''); showTimer(false);
+}
+function scanAgain() {
+  st.card = null; st.scan = null; st.cardChecked = false; resetMeasure(); saveKey = '';
+  if (!st.live) startLive(); else refresh();
+}
+
+// ---------- card check: a bank/ID card on the forehead is always 85.6 mm wide → the real eye distance ----------
+var CARD_MM = 85.6;
+function startCard() {
+  if (!st.scan) return;
+  st.card = { step: 'hold', t0: 0 }; saveKey = '';
+  startLive();
+}
+function cancelCard() {
+  stopCamera(); st.card = null;
+  if (st.scan) { st.source = st.scan.source; st.pts = st.scan.pts; st.lm = st.scan.lm; st.w = st.source.width; st.h = st.source.height; setTag('Scanned', false); }
+  saveKey = ''; refresh();
+}
+// while holding the card: face in the outline for about a second → 3-2-1 → snap
+function cardHold(p) {
+  var c = st.card; if (!c || c.step !== 'hold' || st.counting) return;
+  if (st.distState !== 'ok' || !st.facing) { c.t0 = 0; return; }
+  if (!c.t0) { c.t0 = Date.now(); return; }
+  if (Date.now() - c.t0 < 1000) return;
+  var live = st.live, n = 3, el = $('countdown'); st.counting = true;
+  (function tick() {
+    if (st.live !== live || !st.card) { st.counting = false; if (el) el.hidden = true; return; }
+    if (n > 0) { if (el) { el.textContent = n; el.hidden = false; } n--; setTimeout(tick, 1000); return; }
+    if (el) el.hidden = true; st.counting = false;
+    var snap = document.createElement('canvas'); snap.width = live.canvas.width; snap.height = live.canvas.height; snap.getContext('2d').drawImage(live.canvas, 0, 0);
+    var pts = st.pts, d = pts && pts.dist;
+    stopCamera(); st.source = snap; setTag('Card photo', false);
+    if (!pts) { st.card = { step: 'hold', t0: 0 }; startLive(); return; }
+    var g = guessCard(snap, pts);
+    st.card = { step: 'adjust', pts: pts, dist: d || 35, l: g.l, r: g.r, y0: g.y0, y1: g.y1 };
+    saveKey = ''; refresh();
+  })();
+}
+// first guess of the card edges: the two strongest upright edges across the forehead, about a card apart
+function guessCard(c, p) {
+  var ed = dist(p.eyeL, p.eyeR), cx = (p.eyeL.x + p.eyeR.x) / 2, ey = (p.eyeL.y + p.eyeR.y) / 2;
+  var y0 = Math.max(0, Math.round(ey - 1.3 * ed)), y1 = Math.max(y0 + 4, Math.round(ey - 0.45 * ed));
+  var x0 = Math.max(1, Math.round(cx - 1.2 * ed)), x1 = Math.min(c.width - 2, Math.round(cx + 1.2 * ed));
+  var def = { l: cx - 0.68 * ed, r: cx + 0.68 * ed, y0: y0, y1: y1 };
+  try {
+    var w = x1 - x0 + 2, h = y1 - y0, d = c.getContext('2d').getImageData(x0 - 1, y0, w, h).data, col = new Float32Array(w);
+    for (var y = 0; y < h; y++) for (var x = 1; x < w - 1; x++) {
+      var i = (y * w + x) * 4, a = (d[i - 4] + d[i - 3] + d[i - 2]), b = (d[i + 4] + d[i + 5] + d[i + 6]);
+      col[x] += Math.abs(b - a);
+    }
+    var best = -1, bl = 0, br = 0, mid = cx - x0 + 1;
+    for (var l = 1; l < mid - 0.35 * ed; l++) for (var r = Math.round(mid + 0.35 * ed); r < w - 1; r++) {
+      var span = r - l; if (span < 1.05 * ed || span > 1.8 * ed) continue;
+      var sc = col[l] + col[r] - Math.abs((l + r) / 2 - mid) * h * 2;
+      if (sc > best) { best = sc; bl = l; br = r; }
+    }
+    if (best > 0) return { l: x0 - 1 + bl, r: x0 - 1 + br, y0: y0, y1: y1 };
+  } catch (e) {}
+  return def;
+}
+function useCard() {
+  var c = st.card; if (!c || c.step !== 'adjust') return;
+  var px = Math.abs(c.r - c.l), ed = dist(c.pts.eyeL, c.pts.eyeR), D = c.dist || 35;
+  // the card sits about 1 cm in front of the eyes, so it looks a little bigger
+  var pd = ed * CARD_MM / px * ((D - 1) / D);
+  if (!(pd >= 50 && pd <= 75)) { $('cardText').textContent = 'That doesn\'t look right. Move the red lines to the card\'s left and right edges, or tap Cancel.'; return; }
+  $('pd').value = Math.round(pd * 2) / 2;
+  st.cardChecked = true; st.card = null;
+  st.source = st.scan.source; st.pts = st.scan.pts; st.lm = st.scan.lm; st.w = st.source.width; st.h = st.source.height; setTag('Scanned', false);
+  saveKey = ''; infoKey = ''; refresh();
+}
+function drawCard() {
+  var c = st.card, o = outlineBox(), u = Math.max(st.w, st.h) / 640;
+  ctx.save();
+  if (c.step === 'hold') {
+    // where the card goes: across the forehead
+    var cw = o.rx * 1.05, chh = cw * 54 / 85.6, cy = o.cy - o.ry * 0.62;
+    ctx.setLineDash([8 * u, 6 * u]); ctx.lineWidth = 3 * u; ctx.strokeStyle = '#ffd23f';
+    ctx.strokeRect(o.cx - cw / 2, cy - chh / 2, cw, chh);
+  } else {
+    ctx.fillStyle = 'rgba(255,59,48,.10)'; ctx.fillRect(Math.min(c.l, c.r), c.y0, Math.abs(c.r - c.l), c.y1 - c.y0);
+    [c.l, c.r].forEach(function (x) {
+      ctx.lineWidth = 3 * u; ctx.strokeStyle = '#ff3b30'; ctx.beginPath(); ctx.moveTo(x, c.y0 - 20 * u); ctx.lineTo(x, c.y1 + 20 * u); ctx.stroke();
+      ctx.fillStyle = '#ff3b30'; [c.y0 - 20 * u, c.y1 + 20 * u].forEach(function (y) { ctx.beginPath(); ctx.arc(x, y, 9 * u, 0, Math.PI * 2); ctx.fill(); });
+    });
+  }
+  ctx.restore();
+}
+// drag the red lines (mouse or finger)
+(function () {
+  var drag = null;
+  function at(e) { var r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left) * stage.width / r.width, y: (e.clientY - r.top) * stage.height / r.height, k: stage.width / r.width }; }
+  stage.addEventListener('pointerdown', function (e) {
+    var c = st.card; if (!MEASURING || !c || c.step !== 'adjust') return;
+    var q = at(e), dl = Math.abs(q.x - c.l), dr = Math.abs(q.x - c.r);
+    if (Math.min(dl, dr) > 40 * q.k) return;
+    drag = dl < dr ? 'l' : 'r'; stage.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  stage.addEventListener('pointermove', function (e) { if (!drag || !st.card) return; st.card[drag] = Math.max(0, Math.min(st.w, at(e).x)); render(); });
+  stage.addEventListener('pointerup', function () { drag = null; });
+  stage.addEventListener('pointercancel', function () { drag = null; });
+})();
 function resetMeasure() { st.locked = null; st.hist = []; st.ratio = null; st.ratioN = 0; shapeAcc = null; saveKey = ''; }
 function isBestFit(p, face) {
   var list = PRODUCTS.filter(function (q) { return q.type === p.type; })
@@ -165,7 +287,11 @@ function render() {
   var srcImg = shownSource();
   if (beautyOn() && st.lm && window.Beauty) srcImg = Beauty.apply(srcImg, st.lm, beautyAmt());   // soft skin first, frame drawn on top
   ctx.drawImage(srcImg, 0, 0, st.w, st.h);
-  if (MEASURING) { if (st.live) drawOutline(); return; }
+  if (MEASURING) {
+    if (st.card && st.card.step === 'adjust') drawCard();
+    else if (st.live || st.scan) { drawOutline(); if (st.card) drawCard(); }
+    return;
+  }
   var fr = st.frame; if (!fr || !st.pts) return;
   var f = fr.size, p = st.pts, im = fr.img;
   var eyeMid = { x: (p.eyeL.x + p.eyeR.x) / 2, y: (p.eyeL.y + p.eyeR.y) / 2 }, down = { x: p.nose.x - eyeMid.x, y: p.nose.y - eyeMid.y };
@@ -258,6 +384,7 @@ function refresh() {
 // Only the face width number is saved, in this browser. Needs a real face, facing the camera.
 var saveKey = '', justSaved = false;
 function measureState() {
+  if (st.scan) return { ok: true };
   if (st.live) {
     if (!st.pts) return { ok: false, msg: 'Look at the camera to measure your face.' };
     if (!st.facing) return { ok: false, msg: 'Face the camera straight on.' };
@@ -281,25 +408,11 @@ function renderSave() {
   if (!BEST_FIT_ON) { document.querySelectorAll('.myfit-save').forEach(function (e) { e.hidden = true; }); return; }
   var btn = $('saveFit'), note = $('saveNote'); if (!btn) return;
   var m = measureState(), saved = myFit(), face = m.ok ? Math.round(faceMm()) : 0;
-  var k = [m.ok, m.msg, face, saved && saved.face, justSaved, faceShape(), bridgeGuess()].join('|');
+  var k = [m.ok, m.msg, face, saved && saved.face, justSaved, faceShape(), bridgeGuess(), !!st.scan, st.card && st.card.step, st.cardChecked, !!st.live, st.card && st.distState].join('|');
   if (k === saveKey) return; saveKey = k;
   btn.disabled = !m.ok;
   btn.textContent = saved ? 'Update my saved size' : 'Save my face size';
-  if (MEASURING) {
-    var sh = faceShape(), type = backList() === 'sunglasses.html' ? 'sunglasses' : 'frame', box = $('sizeResult');
-    btn.textContent = m.ok ? 'See ' + (type === 'sunglasses' ? 'sunglasses' : 'frames') + ' in my size →' : 'Measuring…';
-    if (box) {
-      box.hidden = !m.ok;
-      if (m.ok) box.innerHTML = '<div class="sz-line">' + sizeFor(face, bridgeGuess()).html + '</div>' +
-        '<div class="sz-legend"><span>lens width</span><span>bridge</span><span>arm length</span></div>' +
-        '<p class="sz-suits">suits your face' + (sh ? ' · <b>' + FACE_NAMES[sh].toLowerCase() + '</b> face shape' : '') + '</p>';
-    }
-    note.innerHTML = m.ok ? sizeNote(face, type) + (sh ? ' You can change the face shape on the next page.' : '') : m.msg;
-    var guide = $('measureGuide'), again = $('remeasure');
-    if (guide) { guide.hidden = !st.live; guide.textContent = m.ok ? '✓ Measured. You can move now.' : m.msg; guide.classList.toggle('done', !!m.ok); }
-    if (again) again.hidden = !(st.live && st.locked);
-    return;
-  }
+  if (MEASURING) { renderMeasure(m, face); return; }
   if (justSaved && saved) {
     note.innerHTML = 'Saved: <b>' + saved.face + ' mm</b>. Frames that fit you are now marked. <a href="' + backList() + '?sort=fit">See frames that fit →</a>';
   } else if (m.ok) {
@@ -309,10 +422,49 @@ function renderSave() {
     note.textContent = m.msg + (saved ? ' Saved: ' + saved.face + ' mm.' : '');
   }
 }
+function renderMeasure(m, face) {
+  var btn = $('saveFit'), note = $('saveNote'), box = $('sizeResult'), see = $('seeFrames'), cardBtn = $('cardBtn'), cp = $('cardPanel'), guide = $('measureGuide');
+  var type = backList() === 'sunglasses.html' ? 'sunglasses' : 'frame', sh = faceShape(), done = !!st.scan || (m.ok && !st.live);
+  if (st.card) {   // card check
+    box.hidden = true; btn.hidden = true; see.hidden = true; cardBtn.hidden = true; cp.hidden = false; note.textContent = '';
+    var adj = st.card.step === 'adjust';
+    $('cardText').innerHTML = adj ? 'Drag the two <b style="color:#d7261e">red lines</b> onto the left and right edges of the card, then tap <b>Use this</b>.'
+      : 'Hold any bank or ID card flat across your forehead, long side across. Its details don\'t need to show — the back is fine. Keep your face in the outline.';
+    $('cardUse').hidden = !adj;
+    guide.hidden = false; guide.classList.remove('done');
+    var where = { out: 'Put your face inside the outline.', near: 'Move back a little.', far: 'Come closer to fill the outline.' }[st.distState];
+    guide.textContent = adj ? 'Line up the red lines with the card edges' : (where || 'Hold still with the card on your forehead…');
+    stage.style.touchAction = adj ? 'none' : '';
+    return;
+  }
+  cp.hidden = true; btn.hidden = false; stage.style.touchAction = '';
+  if (!done) {   // 0: scanning
+    box.hidden = true; see.hidden = true; cardBtn.hidden = true;
+    btn.disabled = true; btn.textContent = st.live ? 'Scanning…' : 'Start the camera to scan';
+    note.textContent = st.live ? '' : m.msg;
+    guide.hidden = !st.live; guide.classList.remove('done'); guide.textContent = m.msg;
+    return;
+  }
+  // 1: scanned
+  box.hidden = false;
+  box.innerHTML = '<div class="sz-line">' + sizeFor(face, bridgeGuess()).html + '</div>' +
+    '<div class="sz-legend"><span>lens width</span><span>bridge</span><span>arm length</span></div>' +
+    '<p class="sz-suits">suits your face' + (sh ? ' · <b>' + FACE_NAMES[sh].toLowerCase() + '</b> face shape' : '') + (st.cardChecked ? ' · <b>✓ checked with a card</b>' : '') + '</p>';
+  btn.disabled = false; btn.textContent = 'Scan again';
+  see.hidden = false; see.textContent = 'See ' + (type === 'sunglasses' ? 'sunglasses' : 'frames') + ' in my size →';
+  cardBtn.hidden = !liveAllowed() || !st.scan; cardBtn.textContent = st.cardChecked ? 'Check with a card again' : 'Make it more accurate with a card';
+  note.innerHTML = sizeNote(face, type);
+  guide.hidden = !st.scan; guide.classList.add('done'); guide.textContent = '✓ Scanned';
+}
+function seeFrames() {
+  if (!measureState().ok) return;
+  saveMyFit(faceMm(), clampPd(), faceShape(), bridgeGuess()); stopCamera();
+  location.href = backList() + '?sort=fit';
+}
 function onSaveFit() {
+  if (MEASURING) { scanAgain(); return; }
   if (!measureState().ok) return;
   saveMyFit(faceMm(), clampPd(), faceShape(), bridgeGuess()); justSaved = true; saveKey = ''; renderSave();
-  if (MEASURING) { stopLive(); location.href = backList() + '?sort=fit'; }
 }
 
 // ---------- face shape guess (from the 3D face points) ----------
@@ -321,7 +473,7 @@ function onSaveFit() {
 var shapeAcc = null;
 function noteShape() {
   var fs = st.pts && st.pts.fs, lm = st.lm;
-  if (!st.real || !st.pts || (st.live && (!st.facing || st.locked || st.distState !== 'ok'))) return;
+  if (st.scan || !st.real || !st.pts || (st.live && (!st.facing || st.locked || st.distState !== 'ok'))) return;
   if (!shapeAcc || shapeAcc.src !== st.source) shapeAcc = { src: st.source, n: 0, m: 0, R: 0, J2: 0, F: 0, C: 0, gap: 0 };
   var a = shapeAcc;
   if (fs) { var k = 1 / Math.min(++a.n, 30);   // average of the last ~30 readings
@@ -331,10 +483,12 @@ function noteShape() {
 }
 // bridge size (mm) from the gap between the eyes: a 31 mm gap ≈ an 18 mm bridge
 function bridgeGuess() {
+  if (st.scan) return st.scan.gap ? Math.max(15, Math.min(21, Math.round(18 + (st.scan.gap * clampPd() - 31) * 0.8))) : 18;
   var a = shapeAcc; if (!a || a.src !== st.source || a.m < (st.live ? 10 : 1)) return 18;
   return Math.max(15, Math.min(21, Math.round(18 + (a.gap * clampPd() - 31) * 0.8)));
 }
 function faceShape() {
+  if (st.scan) return st.scan.shape;
   var a = shapeAcc; if (!a || a.src !== st.source || a.n < (st.live ? 10 : 1)) return null;
   if (a.R > 1.24) return 'long';
   if (a.F - a.J2 > 0.13 && a.C < 0.65) return 'heart';
@@ -359,7 +513,7 @@ function autoSave() {
 var t3 = null, t3Try = null;
 function load3D() {
   if (t3Try) return t3Try;
-  t3Try = import(new URL('js/tryon3d.js?v=20261223g', document.baseURI).href)
+  t3Try = import(new URL('js/tryon3d.js?v=20261223h', document.baseURI).href)
     .then(function (m) { return m.init().then(function () { t3 = m; frame3D(); return m; }); })
     .catch(function (e) { if (window.console) console.warn('3D try-on not available:', e); t3 = null; return null; });
   return t3Try;
@@ -452,6 +606,7 @@ async function useFacePhoto(file) {
   catch (e) { faceMsg(e.message === 'image' ? 'That file could not be opened as an image. Try a JPG or PNG.' : 'Face scanning could not load. Check your connection and reload the page.'); }
 }
 async function useFaceCanvas(c, tag, note) {
+  if (MEASURING) { st.scan = null; st.card = null; st.cardChecked = false; }
   justSaved = false; st.photoOk = false; setGlasses(false); st.mat = null;
   if (!t3Try) faceMsg('Loading the 3D try-on…');
   await loadTracker(); var p = await detect(c);
@@ -475,7 +630,8 @@ function setTag(text, live) {
 }
 function stopLive() { if (!st.live) return; st.live.stream.getTracks().forEach(function (t) { t.stop(); }); st.live = null; st.mat = null; st.lm = null; if (t3) t3.resetSmooth(); $('liveLabel').textContent = 'Start camera'; faceMsg(''); setGlasses(false); showTimer(false); if (st.sample) { st.source = st.sample.source; st.w = st.sample.w; st.h = st.sample.h; st.pts = st.sample.pts; setTag('Sample face', false); st.real = false; sideHint(false); infoKey = ''; refresh(); } }
 async function startLive() {
-  if (st.live) { stopLive(); return; }
+  if (st.live) { if (MEASURING) { stopCamera(); refresh(); } else stopLive(); return; }
+  if (MEASURING && !st.card) { st.scan = null; st.cardChecked = false; }
   justSaved = false;
   faceMsg('Starting camera…');
   try {
@@ -587,7 +743,10 @@ if ($('timerBtn')) $('timerBtn').onclick = photoTimer;
 if ($('noGlass')) $('noGlass').addEventListener('change', function () { refresh(); });
 ['beauty', 'beautyAmt'].forEach(function (id) { var e = $(id); if (e) e.addEventListener('input', function () { refresh(); }); });
 if ($('saveFit')) $('saveFit').onclick = onSaveFit;
-if ($('remeasure')) $('remeasure').onclick = function () { resetMeasure(); refresh(); };
+if ($('seeFrames')) $('seeFrames').onclick = seeFrames;
+if ($('cardBtn')) $('cardBtn').onclick = startCard;
+if ($('cardUse')) $('cardUse').onclick = useCard;
+if ($('cardCancel')) $('cardCancel').onclick = cancelCard;
 if (myFit() && myFit().pd) $('pd').value = myFit().pd;   // reuse the pupil distance they saved with
 
 st.sample = drawSampleFace();
