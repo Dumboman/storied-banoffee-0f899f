@@ -964,3 +964,7 @@ body.no-scroll { overflow: hidden; }
 .measure-guide[hidden] { display: none; }
 #remeasure { align-self: flex-start; }
 #remeasure[hidden] { display: none; }
+
+/* frame size under each card (green = in your size) */
+.card-size { font-size: 13px; color: var(--slate); letter-spacing: .3px; }
+.card-size.mine { color: #1f7a45; font-weight: 600; }
