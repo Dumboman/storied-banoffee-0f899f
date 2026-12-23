@@ -74,7 +74,9 @@ function loadFrame(p, colour) {
   var img = new Image();
   img.onload = render;
   img.src = frameImageURL(p, size, colour);
-  st.frame = { p: p, size: size, img: img, colour: colour };
+  var ph = (p.photos || {})[colour] || {};
+  st.frame = { p: p, size: size, img: img, colour: colour, model3d: ph.model3d || null };
+  frame3D();
 }
 
 // ---------- sample face (shown before camera/photo) ----------
@@ -127,7 +129,10 @@ function render() {
   var sa = dist(eyeMid, p.jawL), sb = dist(eyeMid, p.jawR), squeeze = .72 + .28 * Math.min(sa, sb) / Math.max(sa, sb);
   var eye = dist(p.eyeL, p.eyeR) / Math.max(.72, squeeze), pxmm = eye / clampPd();
   var ang = Math.atan2(p.eyeR.y - p.eyeL.y, p.eyeR.x - p.eyeL.x), w = frontMm(f) * pxmm;
-  if (im.complete && im.naturalWidth) {
+  if (use3D()) {
+    var gl = t3.render(st.mat, st.w, st.h, { pdMm: clampPd(), frontMm: frontMm(f), lift: parseFloat($('lift').value) / 100, live: !!st.live });
+    ctx.drawImage(gl, 0, 0, st.w, st.h);
+  } else if (im.complete && im.naturalWidth) {
     var h = w * im.naturalHeight / im.naturalWidth, lift = -parseFloat($('lift').value) / 100 * eye;
     drawArms(p, mid, ang, squeeze, w, h, lift, eye, sa, sb);   // arms go behind the frame front
     ctx.save(); ctx.translate(mid.x, mid.y); ctx.rotate(ang); ctx.scale(squeeze, 1);
@@ -246,6 +251,24 @@ function onSaveFit() {
   saveMyFit(faceMm(), clampPd()); justSaved = true; saveKey = ''; renderSave();
 }
 
+// ---------- 3D try-on (MediaPipe face tracking + the frame's 3D model) ----------
+// Falls back to the flat picture + face-api when 3D can't load (old browser, no WebGL, blocked CDN).
+var t3 = null, t3Try = null;
+function load3D() {
+  if (t3Try) return t3Try;
+  t3Try = import(new URL('js/tryon3d.js', document.baseURI).href)
+    .then(function (m) { return m.init().then(function () { t3 = m; frame3D(); return m; }); })
+    .catch(function (e) { if (window.console) console.warn('3D try-on not available:', e); t3 = null; return null; });
+  return t3Try;
+}
+function frame3D() {
+  if (!t3 || !st.frame) return;
+  var fr = st.frame, url = fr.model3d || null; fr.has3d = false;
+  t3.setFrame(url).then(function (ok) { if (ok && st.frame === fr) { fr.has3d = true; refresh(); } }).catch(function () {});
+}
+function use3D() { return !!(t3 && st.mat && st.frame && st.frame.has3d && t3.hasFrame()); }
+async function loadTracker() { var m = await load3D(); if (!m) await loadModels(); return m; }
+
 // ---------- face detection (face-api, weights from js/vendor/face-models.js) ----------
 var modelsReady = null;
 function loadModels() {
@@ -269,6 +292,7 @@ function loadModels() {
 function avg(a) { return { x: a.reduce(function (s, p) { return s + p.x; }, 0) / a.length, y: a.reduce(function (s, p) { return s + p.y; }, 0) / a.length }; }
 function toPts(lm) { var p = lm.positions; return { eyeL: avg(p.slice(36, 42)), eyeR: avg(p.slice(42, 48)), jawL: p[0], jawR: p[16], nose: p[30], bridge: p[27] }; }
 async function detect(src, size) {
+  if (t3) return t3.detect(src, false);
   var all = await faceapi.detectAllFaces(src, new faceapi.TinyFaceDetectorOptions({ inputSize: size || 416, scoreThreshold: .35 })).withFaceLandmarks();
   if (!all.length) return null;
   var top = all.reduce(function (a, b) { return b.detection.box.area > a.detection.box.area ? b : a; }), p = toPts(top.landmarks);
@@ -323,11 +347,15 @@ async function useFacePhoto(file) {
   catch (e) { faceMsg(e.message === 'image' ? 'That file could not be opened as an image. Try a JPG or PNG.' : 'Face scanning could not load. Check your connection and reload the page.'); }
 }
 async function useFaceCanvas(c, tag, note) {
-  justSaved = false; st.photoOk = false; setGlasses(false);
-  await loadModels(); var p = await detect(c);
+  justSaved = false; st.photoOk = false; setGlasses(false); st.mat = null;
+  if (!t3Try) faceMsg('Loading the 3D try-on…');
+  await loadTracker(); var p = await detect(c);
   if (!p) { faceMsg('No face found. Use a bright, front-facing photo with the whole face in view.'); return; }
   st.photoOk = dist(p.eyeL, p.eyeR) >= 45 && !turned(p);
-  var z = cropToFace(c, p); st.source = z.c; st.w = z.c.width; st.h = z.c.height; st.pts = z.p;
+  var z = cropToFace(c, p);
+  if (t3 && z.c !== c) { var p2 = await t3.detect(z.c, false); if (p2) z.p = p2; }
+  st.mat = z.p.mat || null; delete z.p.mat;
+  st.source = z.c; st.w = z.c.width; st.h = z.c.height; st.pts = z.p;
   checkGlasses(z.c, z.p.lm);
   setTag(tag, false);
   faceMsg(photoWarning(p) || note || ''); infoKey = ''; refresh();
@@ -340,13 +368,14 @@ function setTag(text, live) {
   t.textContent = text; t.classList.toggle('is-live', live);
   var m = $('tryon-mirror'); if (m) m.classList.toggle('is-live', live);
 }
-function stopLive() { if (!st.live) return; st.live.stream.getTracks().forEach(function (t) { t.stop(); }); st.live = null; $('liveLabel').textContent = 'Start camera'; faceMsg(''); setGlasses(false); showTimer(false); if (st.sample) { st.source = st.sample.source; st.w = st.sample.w; st.h = st.sample.h; st.pts = st.sample.pts; setTag('Sample face', false); infoKey = ''; refresh(); } }
+function stopLive() { if (!st.live) return; st.live.stream.getTracks().forEach(function (t) { t.stop(); }); st.live = null; st.mat = null; if (t3) t3.resetSmooth(); $('liveLabel').textContent = 'Start camera'; faceMsg(''); setGlasses(false); showTimer(false); if (st.sample) { st.source = st.sample.source; st.w = st.sample.w; st.h = st.sample.h; st.pts = st.sample.pts; setTag('Sample face', false); infoKey = ''; refresh(); } }
 async function startLive() {
   if (st.live) { stopLive(); return; }
   justSaved = false;
   faceMsg('Starting camera…');
   try {
-    var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 } }, audio: false }); await loadModels();
+    var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 } }, audio: false });
+    if (!t3Try) faceMsg('Loading the 3D try-on…'); await loadTracker();
     var v = document.createElement('video'); v.playsInline = true; v.muted = true; v.srcObject = stream; await v.play();
     var c = document.createElement('canvas'); c.width = v.videoWidth || 640; c.height = v.videoHeight || 480; var g = c.getContext('2d');
     var live = { stream: stream, target: null, miss: 0, canvas: c, gs: 0 }; st.live = live; setGlasses(false); showTimer(true); st.ratio = null; st.ratioN = 0;
@@ -377,7 +406,28 @@ async function startLive() {
         await new Promise(function (r) { setTimeout(r, 0); });
       }
     };
-    paint(); scan();
+    // MediaPipe: find the face on every frame (fast enough), so the frame stays stuck to the face
+    var n3 = 0;
+    var paint3 = async function () {
+      if (st.live !== live) return;
+      g.save(); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(v, 0, 0, c.width, c.height); g.restore();
+      var p = null; try { p = await t3.detect(c, true); } catch (e) { p = null; }
+      if (st.live !== live) return;
+      if (p) {
+        live.miss = 0; var lm = p.lm; st.mat = p.mat; delete p.lm; delete p.mat; delete p.count; st.pts = p;
+        if (window.NoGlasses && (++n3 % 6 === 0)) {
+          try {
+            if (!turned(p)) { var gc = NoGlasses.check(c, lm); live.gs = live.gs * .75 + (gc.on ? .25 : 0);
+              if (live.gs > .6 && !st.glassOn) setGlasses(true); else if (live.gs < .25 && st.glassOn) setGlasses(false); }
+            if (st.glassOn) glassPatch = NoGlasses.makePatch(c, lm, glassPatchCanvas);
+          } catch (e) { glassPatch = null; }
+        }
+        if (!turned(p)) { var r = dist(p.jawL, p.jawR) / dist(p.eyeL, p.eyeR); st.ratio = st.ratio ? st.ratio * .85 + r * .15 : r; st.ratioN++; if (!st.facing) faceMsg(''); st.facing = true; }
+        else { if (st.facing !== false) faceMsg('Face the camera for the size reading.'); st.facing = false; }
+      } else if (++live.miss > 4) { st.pts = null; st.mat = null; if (t3) t3.resetSmooth(); st.facing = false; faceMsg('Looking for a face…'); }
+      refresh(); requestAnimationFrame(paint3);
+    };
+    if (t3) paint3(); else { paint(); scan(); }
   } catch (e) { stopLive(); faceMsg('The camera is not available. Allow camera access, or use a photo instead.'); }
 }
 
