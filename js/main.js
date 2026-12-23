@@ -633,7 +633,7 @@ if (page === 'product') {
     $('tryon-loading').hidden = false;
     loadTryOn().then(function () {
       $('tryon-loading').hidden = true;
-      window.fitOpen(product.id, currentColour, true);     // true = start the camera straight away
+      window.fitOpen(product.id, currentColour, 'choose');  // ask: live camera or a photo (remembers the last choice)
     }).catch(function () {
       $('tryon-loading').textContent = 'Try-on could not load. Check your connection and try again.';
     });

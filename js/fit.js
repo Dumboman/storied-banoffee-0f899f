@@ -197,7 +197,7 @@ var infoKey = '';
 function renderInfo() {
   var fr = st.frame; if (!fr || !st.pts) return;
   var f = fr.size, r = rate(f), P = $('vPill');
-  P.textContent = r.label; P.className = 'fit-pill ' + r.cls;
+  P.textContent = r.label; P.className = 'fit-pill ' + r.cls; P.hidden = !st.real;   // no verdict for the sample face
   var size = f.lens + '□' + f.bridge + '-' + f.temple, abs = Math.round(Math.abs(r.gap));
   $('vText').textContent = r.cls === 'good' ? 'Size ' + size + ' is within ' + FIT_MM + ' mm of this face width.'
     : 'Size ' + size + ' is about ' + abs + ' mm ' + (r.gap < 0 ? 'narrower' : 'wider') + ' than this face.';
@@ -360,7 +360,7 @@ async function useFaceCanvas(c, tag, note) {
   if (t3 && z.c !== c) { var p2 = await t3.detect(z.c, false); if (p2) z.p = p2; }
   st.mat = z.p.mat || null; delete z.p.mat; st.lm = z.p.lm || null;
   st.source = z.c; st.w = z.c.width; st.h = z.c.height; st.pts = z.p;
-  checkGlasses(z.c, z.p.lm);
+  checkGlasses(z.c, z.p.lm); st.real = true;
   setTag(tag, false);
   faceMsg(photoWarning(p) || note || ''); infoKey = ''; refresh();
 }
@@ -372,7 +372,7 @@ function setTag(text, live) {
   t.textContent = text; t.classList.toggle('is-live', live);
   var m = $('tryon-mirror'); if (m) m.classList.toggle('is-live', live);
 }
-function stopLive() { if (!st.live) return; st.live.stream.getTracks().forEach(function (t) { t.stop(); }); st.live = null; st.mat = null; st.lm = null; if (t3) t3.resetSmooth(); $('liveLabel').textContent = 'Start camera'; faceMsg(''); setGlasses(false); showTimer(false); if (st.sample) { st.source = st.sample.source; st.w = st.sample.w; st.h = st.sample.h; st.pts = st.sample.pts; setTag('Sample face', false); infoKey = ''; refresh(); } }
+function stopLive() { if (!st.live) return; st.live.stream.getTracks().forEach(function (t) { t.stop(); }); st.live = null; st.mat = null; st.lm = null; if (t3) t3.resetSmooth(); $('liveLabel').textContent = 'Start camera'; faceMsg(''); setGlasses(false); showTimer(false); if (st.sample) { st.source = st.sample.source; st.w = st.sample.w; st.h = st.sample.h; st.pts = st.sample.pts; setTag('Sample face', false); st.real = false; infoKey = ''; refresh(); } }
 async function startLive() {
   if (st.live) { stopLive(); return; }
   justSaved = false;
@@ -382,7 +382,7 @@ async function startLive() {
     if (!t3Try) faceMsg('Loading the 3D try-on…'); await loadTracker();
     var v = document.createElement('video'); v.playsInline = true; v.muted = true; v.srcObject = stream; await v.play();
     var c = document.createElement('canvas'); c.width = v.videoWidth || 640; c.height = v.videoHeight || 480; var g = c.getContext('2d');
-    var live = { stream: stream, target: null, miss: 0, canvas: c, gs: 0 }; st.live = live; setGlasses(false); showTimer(true); st.ratio = null; st.ratioN = 0;
+    var live = { stream: stream, target: null, miss: 0, canvas: c, gs: 0 }; st.live = live; st.real = true; infoKey = ''; setGlasses(false); showTimer(true); st.ratio = null; st.ratioN = 0;
     $('liveLabel').textContent = 'Stop camera'; setTag('LIVE', true); faceMsg('Look at the camera.');
     st.source = c; st.w = c.width; st.h = c.height; st.pts = null;
     var paint = function () {
@@ -503,9 +503,24 @@ if (onFitPage && params.get('measure')) {
 }
 
 // Used by the product page pop-up
-window.fitOpen = function (id, colour, startCamera) {
+// ---------- choose: live camera or a photo (remembers the last choice) ----------
+function savedWay() { try { return localStorage.getItem('philliz-tryon-way'); } catch (e) { return null; } }
+function saveWay(w) { try { localStorage.setItem('philliz-tryon-way', w); } catch (e) {} }
+function showChoice(on) { var c = $('tryChoose'); if (c) c.hidden = !on; }
+if ($('chooseLive')) {
+  if (!liveAllowed()) $('chooseLive').hidden = true;
+  $('chooseLive').onclick = function () { saveWay('live'); showChoice(false); startLive(); };
+  $('choosePhoto').onclick = function () { saveWay('photo'); showChoice(false); $('facePick').click(); };
+}
+
+// Used by the product page pop-up. how: true = start the camera, 'choose' = ask (or use the last choice)
+window.fitOpen = function (id, colour, how) {
   showProduct(PRODUCTS.find(function (p) { return p.id === id; }) || fitProduct, colour);
-  if (startCamera && liveAllowed() && !st.live) startLive();
+  if (st.live || st.real) { showChoice(false); return; }
+  if (how === 'choose') {
+    if (savedWay() === 'live' && liveAllowed()) { showChoice(false); startLive(); }
+    else showChoice(true);
+  } else if (how && liveAllowed()) startLive();
 };
 window.fitSetColour = function (colour) { if (st.frame) showProduct(st.frame.p, colour); };
 window.fitClose = stopLive;
