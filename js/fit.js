@@ -509,11 +509,24 @@ function saveWay(w) { try { localStorage.setItem('philliz-tryon-way', w); } catc
 // on a photo, point to the live camera for the side view
 function sideHint(on) { var h = $('sideHint'); if (h) h.hidden = !(on && liveAllowed()); }
 if ($('sideHint')) $('sideHint').onclick = function () { saveWay('live'); sideHint(false); startLive(); };
-function showChoice(on) { var c = $('tryChoose'); if (c) c.hidden = !on; }
+function photoStep(on) { var c = $('tryChoose'), p = $('photoStep'); if (!c || !p) return; c.classList.toggle('step2', on); p.hidden = !on; }
+function showChoice(on) { var c = $('tryChoose'); if (c) c.hidden = !on; photoStep(false); }
+// Phones already ask "take photo or choose" themselves; computers go straight to files, so we ask.
+function isPhone() { return (window.matchMedia && matchMedia('(pointer: coarse)').matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent); }
+function takePhotoNow() { showChoice(false); startLive().then(function () { if (st.live) { faceMsg('Get ready…'); setTimeout(photoTimer, 700); } }); }
 if ($('chooseLive')) {
   if (!liveAllowed()) $('chooseLive').hidden = true;
   $('chooseLive').onclick = function () { saveWay('live'); showChoice(false); startLive(); };
-  $('choosePhoto').onclick = function () { saveWay('photo'); showChoice(false); $('facePick').click(); };
+  $('choosePhoto').onclick = function () {
+    saveWay('photo');
+    if ($('photoStep') && liveAllowed() && !isPhone()) { photoStep(true); return; }
+    showChoice(false); $('facePick').click();
+  };
+  if ($('takeNow')) {
+    $('takeNow').onclick = takePhotoNow;
+    $('pickFile').onclick = function () { showChoice(false); $('facePick').click(); };
+    $('chooseBack').onclick = function () { photoStep(false); };
+  }
 }
 
 // Used by the product page pop-up. how: true = start the camera, 'choose' = ask (or use the last choice)
