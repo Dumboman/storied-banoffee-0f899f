@@ -89,7 +89,11 @@ function setupGL() {
   const faceMesh = new THREE.Mesh(g, hide); faceMesh.position.z = -0.35; faceMesh.scale.x = 0.9; faceMesh.renderOrder = -1;  // a little narrower: arms rest just outside the temples
   const skull = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), hide);
   skull.scale.set(6.6, 9.0, 8.6); skull.position.set(0, 1.6, -3.6); skull.renderOrder = -1;
-  face.add(faceMesh, skull); occl = [faceMesh, skull];
+  // ears: the curled ear tips go behind them
+  const earL = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), hide), earR = earL.clone();
+  earL.scale.set(1.1, 3.4, 2.4); earL.position.set(-8.3, 0.4, -3.4); earR.scale.copy(earL.scale); earR.position.set(8.3, 0.4, -3.4);
+  earL.renderOrder = earR.renderOrder = -1;
+  face.add(faceMesh, skull, earL, earR); occl = [faceMesh, skull, earL, earR];
   holder = new THREE.Group(); face.add(holder);
 }
 
@@ -153,7 +157,7 @@ function spreadArms(scale) {
   const m = frameMeta, hingeZ = m.zFront - m.W * 0.1, hw = m.W / 2;
   // in face units: hinge half-width and how far back the ear is
   const hingeX = hw * scale, hingeZc = FRONT_Z - (m.zFront - hingeZ) * scale;
-  const spread = Math.max(0, (EAR.x + 0.25 - hingeX) / Math.max(1, hingeZc - EAR.z));
+  const spread = Math.max(0, (EAR.x + 0.55 - hingeX) / Math.max(1, hingeZc - EAR.z));
   const key = spread.toFixed(4); if (key === m.splayKey) return; m.splayKey = key;
   for (const [mesh, o] of m.orig) {
     const pos = mesh.geometry.getAttribute('position'), a = pos.array;
