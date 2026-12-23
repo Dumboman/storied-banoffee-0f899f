@@ -63,16 +63,12 @@ function sizeFor(face, bridge) {
     html: '<span class="sz">' + lo + '–' + hi + '</span><span class="sz-box">□</span><span class="sz">' + (b - 1) + '–' + (b + 1) + '</span><span class="sz-dash">–</span><span class="sz">' + t + '</span>',
     text: lo + '–' + hi + ' □ ' + (b - 1) + '–' + (b + 1) + ' – ' + t };
 }
-// "N frames fit this size", or the closest ones if none do
+function sizeText(p) { var s = frameSize(p); return s ? s.lens + ' □ ' + s.bridge + ' – ' + s.temple : ''; }
+// "Best fits for you: M921, KN6100, KN949" (the closest sizes — there is always a best fit)
 function sizeNote(face, type) {
-  var list = PRODUCTS.filter(function (p) { return p.type === type && frameWidth(p); });
-  var fits = list.filter(function (p) { return Math.abs(frameWidth(p) - face) <= 4; });   // same ±4 mm as the range shown
-  var word = type === 'sunglasses' ? 'sunglasses' : 'frames';
-  if (fits.length) return fits.length + ' of our ' + word + ' come in this size.';
-  var close = list.slice().sort(function (a, b) { return Math.abs(frameWidth(a) - face) - Math.abs(frameWidth(b) - face); })[0];
-  if (!close) return '';
-  var s = frameSize(close);
-  return 'None of our ' + word + ' are quite this ' + (frameWidth(close) < face ? 'wide' : 'narrow') + ' yet. Closest: <b>' + close.id + '</b> (' + s.lens + ' □ ' + s.bridge + ' – ' + s.temple + ').';
+  var list = myFit() ? bestPicks(type) : PRODUCTS.filter(function (p) { return p.type === type && frameWidth(p); })
+    .sort(function (a, b) { return Math.abs(frameWidth(a) - face) - Math.abs(frameWidth(b) - face); }).slice(0, 3);
+  return list.length ? 'Best fits for you: ' + list.map(function (p) { return '<b>' + p.id + '</b> (' + sizeText(p) + ')'; }).join(', ') + '.' : '';
 }
 function frameWidth(p) { var s = frameSize(p); return s ? 2 * s.lens + s.bridge + 14 : null; }   // +14 mm for the end pieces
 // ---------- FACE SHAPE: which frame shapes usually suit each face (from the face-shape chart) ----------
@@ -98,11 +94,29 @@ function faceShapeOptions(sel) {
   return Object.keys(FACE_NAMES).map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + FACE_NAMES[k] + '</option>'; }).join('');
 }
 // { gap, abs, cls: good | warn | bad, label } or null if not measured
+// There is always a best fit: the 3 closest of each type, plus any within a few mm
+var bestCache = { key: '', ids: {} };
+function bestFitIds(type) {
+  var f = myFit(); if (!f) return {};
+  var key = f.face + '|' + type;
+  if (bestCache.key === key) return bestCache.ids;
+  var list = PRODUCTS.filter(function (p) { return p.type === type && frameWidth(p); })
+    .sort(function (a, b) { return Math.abs(frameWidth(a) - f.face) - Math.abs(frameWidth(b) - f.face); });
+  var ids = {};
+  list.forEach(function (p, i) { if (i < 3 || Math.abs(frameWidth(p) - f.face) <= MYFIT_GOOD) ids[p.id] = true; });
+  bestCache = { key: key, ids: ids };
+  return ids;
+}
 function fitFor(p) {
   var f = myFit(), w = frameWidth(p); if (!f || !w) return null;
-  var gap = w - f.face, a = Math.abs(gap), wide = gap > 0;
-  return { gap: gap, abs: Math.round(a), cls: a <= MYFIT_GOOD ? 'good' : a <= MYFIT_OK ? 'warn' : 'bad',
-    label: a <= MYFIT_GOOD ? 'Fits you' : a <= MYFIT_OK ? (wide ? 'A little wide' : 'A little narrow') : (wide ? 'Too wide' : 'Too narrow') };
+  var gap = w - f.face, a = Math.abs(gap), wide = gap > 0, best = !!bestFitIds(p.type)[p.id];
+  return { gap: gap, abs: Math.round(a), cls: best ? 'good' : a <= MYFIT_OK ? 'warn' : 'bad',
+    label: best ? 'Best fit' : a <= MYFIT_OK ? (wide ? 'A little wide' : 'A little narrow') : (wide ? 'Too wide' : 'Too narrow') };
+}
+// the best picks for this customer (size first, then face shape), e.g. for "Best fits for you: …"
+function bestPicks(type, n) {
+  return PRODUCTS.filter(function (p) { return p.type === type && frameWidth(p); })
+    .sort(function (a, b) { return bestRank(a) - bestRank(b); }).slice(0, n || 3);
 }
 
 // ---------- Frame drawing (used until you add real photos) ----------
@@ -209,7 +223,7 @@ function cardHTML(p) {
         '</a>' +
         '<div class="card-badges">' +
           (p.isNew ? '<span class="badge-new">NEW</span>' : '') +
-          (fitFor(p) && fitFor(p).cls === 'good' ? '<span class="badge-fit">' + (myShape() && suits(p, myShape()) ? 'BEST FOR YOU' : 'FITS YOU') + '</span>' : '') +
+          (fitFor(p) && fitFor(p).cls === 'good' ? '<span class="badge-fit">' + (myShape() && suits(p, myShape()) ? 'BEST FOR YOU' : 'BEST FIT') + '</span>' : '') +
         '</div>' +
         '<div class="card-icons">' +
           (modelFor(p, p.colours[0]) ? '<button type="button" class="icon-btn card-3d-btn" aria-pressed="false" aria-label="See ' + p.name + ' in 3D" title="See in 3D">' + ICON_3D + '</button>' : '') +
@@ -221,6 +235,7 @@ function cardHTML(p) {
       '<div class="card-body">' +
         '<div class="card-title"><a href="' + link + '" class="card-name">' + p.name + '</a><span class="card-code">' + p.id + '</span></div>' +
         '<span class="card-detail">' + detail + '</span>' +
+        (frameSize(p) ? '<span class="card-size' + (fitFor(p) && fitFor(p).cls === 'good' ? ' mine' : '') + '" title="lens width □ bridge – arm length">' + sizeText(p) + '</span>' : '') +
         '<span class="card-shops">' + ICON_PIN + 'At ' + shopCount + '</span>' +
       '</div>' +
     '</article>';
@@ -451,10 +466,10 @@ if (page === 'frame' || page === 'sunglasses') {
     }
     if (!fitOption.parentNode) $('sort').insertBefore(fitOption, $('sort').options[1] || null);
     var sh = myShape();
-    var best = items.filter(function (p) { var r = fitFor(p); return r && r.cls === 'good' && (!sh || suits(p, sh)); }).length;
+    var picks = bestPicks(page).map(function (p) { return p.id; }).join(', ');
     fitBar.innerHTML =
       '<div class="myfit-text"><b>Your size: ' + sizeFor(f.face, f.bridge).text + (sh ? ' · ' + FACE_NAMES[sh].toLowerCase() + ' face' : '') + '.</b> ' +
-        best + (best === 1 ? ' style fits' : ' styles fit') + (sh ? ' and suit' + (best === 1 ? 's' : '') : '') + ' you. ' +
+        'Best fits for you: ' + picks + '. ' +
         '<label class="myfit-shape">Face shape <select id="myfit-shape">' + (sh ? '' : '<option value="">Choose…</option>') + faceShapeOptions(sh) + '</select></label></div>' +
       '<div class="myfit-links"><a href="fit.html?measure=1&back=' + listFile + '">Measure again</a>' +
       '<button type="button" id="myfit-forget">Forget my size</button></div>';
@@ -622,7 +637,7 @@ if (page === 'product') {
   // ---- Try-on pop-up (the face scanner only loads when it is opened) ----
   var modal = $('ar-modal');
   var tryonLoaded = null;
-  var TRYON_V = '20261223f';   // change this after updating the try-on files, so browsers fetch the new copy
+  var TRYON_V = '20261223g';   // change this after updating the try-on files, so browsers fetch the new copy
   function loadScript(src) {
     return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
   }
@@ -668,7 +683,7 @@ if (page === 'product') {
 
   function thumbTags(p) {
     var r = fitFor(p), sh = myShape(); if (!r) return '';
-    var t = [r.cls === 'good' ? '<span class="tt-fit">✓ Fits</span>' : '<span class="tt-off">' + r.label.replace('A little ', 'Bit ') + '</span>'];
+    var t = [r.cls === 'good' ? '<span class="tt-fit">✓ Best fit</span>' : '<span class="tt-off">' + r.label.replace('A little ', 'Bit ') + '</span>'];
     if (sh && suits(p, sh)) t.push('<span class="tt-shape">✓ Suits</span>');
     return '<span class="tryon-thumb-tags">' + t.join('') + '</span>';
   }

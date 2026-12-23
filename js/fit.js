@@ -106,11 +106,28 @@ function faceMm() {
   var ratio = st.live ? (st.locked || st.ratio || raw) : raw;
   return ratio * clampPd();
 }
+// ---------- measure page: face outline (everyone stands at about the same distance) ----------
+// Sized for a face about 35 cm from the camera — the distance the sizes are scaled to.
+function outlineBox() { var u = Math.min(st.w, st.h * 1.25); return { cx: st.w / 2, cy: st.h * 0.47, rx: u * 0.175, ry: u * 0.245 }; }
+function outlineState(p) {
+  var o = outlineBox(), mid = { x: (p.eyeL.x + p.eyeR.x) / 2, y: (p.eyeL.y + p.eyeR.y) / 2 }, wd = dist(p.jawL, p.jawR) / (2 * o.rx);
+  if (Math.abs(mid.x - o.cx) > o.rx * 0.45 || mid.y < o.cy - o.ry * 0.6 || mid.y > o.cy + o.ry * 0.2) return 'out';
+  return wd < 0.72 ? 'far' : wd > 1.02 ? 'near' : 'ok';
+}
+function drawOutline() {
+  var o = outlineBox(), good = st.locked || (st.facing && st.distState === 'ok'), u = st.w / 600;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, st.w, st.h); ctx.ellipse(o.cx, o.cy, o.rx, o.ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(11,42,91,.35)'; ctx.fill('evenodd');                 // dim outside the face
+  ctx.beginPath(); ctx.ellipse(o.cx, o.cy, o.rx, o.ry, 0, 0, Math.PI * 2);
+  ctx.setLineDash(good ? [] : [12 * u, 9 * u]); ctx.lineWidth = 4 * u; ctx.strokeStyle = good ? '#2fbf71' : '#ffffff'; ctx.stroke();
+  ctx.restore();
+}
 // live camera: is the face at a good distance? (only known with the 3D tracker)
 function distState(p) { return !p || !p.dist ? 'ok' : p.dist < 30 ? 'near' : p.dist > 70 ? 'far' : 'ok'; }
 // each live reading while facing the camera. When the size stays steady (~2 s) it locks.
 function noteWidth(p) {
-  st.distState = distState(p);
+  st.distState = MEASURING ? outlineState(p) : distState(p);
   if (st.distState !== 'ok' || st.locked) return;
   var r = p.wr || dist(p.jawL, p.jawR) / dist(p.eyeL, p.eyeR);
   st.ratio = st.ratio ? st.ratio * .85 + r * .15 : r; st.ratioN++;
@@ -120,8 +137,14 @@ function noteWidth(p) {
   if ((hi - lo) * clampPd() <= 4 || st.ratioN >= 150) st.locked = h.slice().sort(function (a, b) { return a - b; })[20];   // middle reading
 }
 function resetMeasure() { st.locked = null; st.hist = []; st.ratio = null; st.ratioN = 0; shapeAcc = null; saveKey = ''; }
+function isBestFit(p, face) {
+  var list = PRODUCTS.filter(function (q) { return q.type === p.type; })
+    .sort(function (a, b) { return Math.abs(frontMm(sizeOf(a)) - face) - Math.abs(frontMm(sizeOf(b)) - face); });
+  return list.indexOf(p) > -1 && list.indexOf(p) < 3;
+}
 function rate(f) {
   var gap = frontMm(f) - faceMm(), a = Math.abs(gap);
+  if (a > FIT_MM && st.frame && isBestFit(st.frame.p, faceMm())) return { gap: gap, cls: 'good', label: 'Best fit for you' };
   return { gap: gap, cls: a <= FIT_MM ? 'good' : a <= POOR_MM ? 'warn' : 'bad',
     label: a <= FIT_MM ? 'Fits you' : gap < 0 ? (a <= POOR_MM ? 'A little narrow' : 'Too narrow') : (a <= POOR_MM ? 'A little wide' : 'Too wide') };
 }
@@ -142,7 +165,7 @@ function render() {
   var srcImg = shownSource();
   if (beautyOn() && st.lm && window.Beauty) srcImg = Beauty.apply(srcImg, st.lm, beautyAmt());   // soft skin first, frame drawn on top
   ctx.drawImage(srcImg, 0, 0, st.w, st.h);
-  if (MEASURING) return;
+  if (MEASURING) { if (st.live) drawOutline(); return; }
   var fr = st.frame; if (!fr || !st.pts) return;
   var f = fr.size, p = st.pts, im = fr.img;
   var eyeMid = { x: (p.eyeL.x + p.eyeR.x) / 2, y: (p.eyeL.y + p.eyeR.y) / 2 }, down = { x: p.nose.x - eyeMid.x, y: p.nose.y - eyeMid.y };
@@ -238,8 +261,9 @@ function measureState() {
   if (st.live) {
     if (!st.pts) return { ok: false, msg: 'Look at the camera to measure your face.' };
     if (!st.facing) return { ok: false, msg: 'Face the camera straight on.' };
+    if (!st.locked && st.distState === 'out') return { ok: false, msg: 'Put your face inside the outline.' };
     if (!st.locked && st.distState === 'near') return { ok: false, msg: 'Move back a little.' };
-    if (!st.locked && st.distState === 'far') return { ok: false, msg: 'Come a bit closer.' };
+    if (!st.locked && st.distState === 'far') return { ok: false, msg: MEASURING ? 'Come closer to fill the outline.' : 'Come a bit closer.' };
     if (!st.locked) return { ok: false, msg: 'Good. Hold still, measuring…' };
     return { ok: true };
   }
@@ -335,7 +359,7 @@ function autoSave() {
 var t3 = null, t3Try = null;
 function load3D() {
   if (t3Try) return t3Try;
-  t3Try = import(new URL('js/tryon3d.js?v=20261223f', document.baseURI).href)
+  t3Try = import(new URL('js/tryon3d.js?v=20261223g', document.baseURI).href)
     .then(function (m) { return m.init().then(function () { t3 = m; frame3D(); return m; }); })
     .catch(function (e) { if (window.console) console.warn('3D try-on not available:', e); t3 = null; return null; });
   return t3Try;
