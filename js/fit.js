@@ -121,7 +121,9 @@ function drawBracket(a, b, label, off) {
 
 function render() {
   if (stage.width !== st.w || stage.height !== st.h) { stage.width = st.w; stage.height = st.h; }
-  ctx.drawImage(shownSource(), 0, 0, st.w, st.h);
+  var srcImg = shownSource();
+  if (beautyOn() && st.lm && window.Beauty) srcImg = Beauty.apply(srcImg, st.lm, beautyAmt());   // soft skin first, frame drawn on top
+  ctx.drawImage(srcImg, 0, 0, st.w, st.h);
   var fr = st.frame; if (!fr || !st.pts) return;
   var f = fr.size, p = st.pts, im = fr.img;
   var eyeMid = { x: (p.eyeL.x + p.eyeR.x) / 2, y: (p.eyeL.y + p.eyeR.y) / 2 }, down = { x: p.nose.x - eyeMid.x, y: p.nose.y - eyeMid.y };
@@ -266,6 +268,8 @@ function frame3D() {
   var fr = st.frame, url = fr.model3d || null; fr.has3d = false;
   t3.setFrame(url).then(function (ok) { if (ok && st.frame === fr) { fr.has3d = true; refresh(); } }).catch(function () {});
 }
+function beautyOn() { var b = $('beauty'); return !b || b.checked; }
+function beautyAmt() { var r = $('beautyAmt'); return (r ? parseFloat(r.value) : 55) / 100 * 0.85; }
 function use3D() { return !!(t3 && st.mat && st.frame && st.frame.has3d && t3.hasFrame()); }
 async function loadTracker() { var m = await load3D(); if (!m) await loadModels(); return m; }
 
@@ -354,7 +358,7 @@ async function useFaceCanvas(c, tag, note) {
   st.photoOk = dist(p.eyeL, p.eyeR) >= 45 && !turned(p);
   var z = cropToFace(c, p);
   if (t3 && z.c !== c) { var p2 = await t3.detect(z.c, false); if (p2) z.p = p2; }
-  st.mat = z.p.mat || null; delete z.p.mat;
+  st.mat = z.p.mat || null; delete z.p.mat; st.lm = z.p.lm || null;
   st.source = z.c; st.w = z.c.width; st.h = z.c.height; st.pts = z.p;
   checkGlasses(z.c, z.p.lm);
   setTag(tag, false);
@@ -368,7 +372,7 @@ function setTag(text, live) {
   t.textContent = text; t.classList.toggle('is-live', live);
   var m = $('tryon-mirror'); if (m) m.classList.toggle('is-live', live);
 }
-function stopLive() { if (!st.live) return; st.live.stream.getTracks().forEach(function (t) { t.stop(); }); st.live = null; st.mat = null; if (t3) t3.resetSmooth(); $('liveLabel').textContent = 'Start camera'; faceMsg(''); setGlasses(false); showTimer(false); if (st.sample) { st.source = st.sample.source; st.w = st.sample.w; st.h = st.sample.h; st.pts = st.sample.pts; setTag('Sample face', false); infoKey = ''; refresh(); } }
+function stopLive() { if (!st.live) return; st.live.stream.getTracks().forEach(function (t) { t.stop(); }); st.live = null; st.mat = null; st.lm = null; if (t3) t3.resetSmooth(); $('liveLabel').textContent = 'Start camera'; faceMsg(''); setGlasses(false); showTimer(false); if (st.sample) { st.source = st.sample.source; st.w = st.sample.w; st.h = st.sample.h; st.pts = st.sample.pts; setTag('Sample face', false); infoKey = ''; refresh(); } }
 async function startLive() {
   if (st.live) { stopLive(); return; }
   justSaved = false;
@@ -392,7 +396,7 @@ async function startLive() {
       while (st.live === live) {
         var p = await detect(c, 224);
         if (st.live !== live) break;          // camera was stopped while detecting
-        if (p) { live.miss = 0; delete p.count; var lm = p.lm; delete p.lm; live.target = p;
+        if (p) { live.miss = 0; delete p.count; var lm = p.lm; delete p.lm; live.target = p; st.lm = lm;
           if (window.NoGlasses && !turned(p)) {
             try {
               var gc = NoGlasses.check(c, lm); live.gs = live.gs * .75 + (gc.on ? .25 : 0);
@@ -414,7 +418,7 @@ async function startLive() {
       var p = null; try { p = await t3.detect(c, true); } catch (e) { p = null; }
       if (st.live !== live) return;
       if (p) {
-        live.miss = 0; var lm = p.lm; st.mat = p.mat; delete p.lm; delete p.mat; delete p.count; st.pts = p;
+        live.miss = 0; var lm = p.lm; st.lm = lm; st.mat = p.mat; delete p.lm; delete p.mat; delete p.count; st.pts = p;
         if (window.NoGlasses && (++n3 % 6 === 0)) {
           try {
             if (!turned(p)) { var gc = NoGlasses.check(c, lm); live.gs = live.gs * .75 + (gc.on ? .25 : 0);
@@ -424,7 +428,7 @@ async function startLive() {
         }
         if (!turned(p)) { var r = dist(p.jawL, p.jawR) / dist(p.eyeL, p.eyeR); st.ratio = st.ratio ? st.ratio * .85 + r * .15 : r; st.ratioN++; if (!st.facing) faceMsg(''); st.facing = true; }
         else { if (st.facing !== false) faceMsg('Face the camera for the size reading.'); st.facing = false; }
-      } else if (++live.miss > 4) { st.pts = null; st.mat = null; if (t3) t3.resetSmooth(); st.facing = false; faceMsg('Looking for a face…'); }
+      } else if (++live.miss > 4) { st.pts = null; st.mat = null; st.lm = null; if (t3) t3.resetSmooth(); st.facing = false; faceMsg('Looking for a face…'); }
       refresh(); requestAnimationFrame(paint3);
     };
     if (t3) paint3(); else { paint(); scan(); }
@@ -480,6 +484,7 @@ $('facePick').onchange = function (e) { var f = e.target.files[0]; if (f) useFac
 $('liveBtn').onclick = startLive; $('liveBtn').hidden = !liveAllowed();
 if ($('timerBtn')) $('timerBtn').onclick = photoTimer;
 if ($('noGlass')) $('noGlass').addEventListener('change', function () { refresh(); });
+['beauty', 'beautyAmt'].forEach(function (id) { var e = $(id); if (e) e.addEventListener('input', function () { refresh(); }); });
 if ($('saveFit')) $('saveFit').onclick = onSaveFit;
 if (myFit() && myFit().pd) $('pd').value = myFit().pd;   // reuse the pupil distance they saved with
 
