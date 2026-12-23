@@ -962,9 +962,15 @@ body.no-scroll { overflow: hidden; }
 .measure-guide { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 3; padding: 10px 18px; background: rgba(11,42,91,.88); color: #fff; font-size: 16px; font-weight: 600; white-space: nowrap; }
 .measure-guide.done { background: rgba(31,122,69,.92); }
 .measure-guide[hidden] { display: none; }
-#remeasure { align-self: flex-start; }
-#remeasure[hidden] { display: none; }
 
 /* frame size under each card (green = in your size) */
 .card-size { font-size: 13px; color: var(--slate); letter-spacing: .3px; }
 .card-size.mine { color: #1f7a45; font-weight: 600; }
+
+/* measure page: scanned state + card check */
+#seeFrames[hidden], #cardBtn[hidden], #saveFit[hidden], #cardUse[hidden] { display: none; }
+#cardBtn { align-self: flex-start; }
+.card-panel { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: #fff8e1; border: 1px solid #f2d98b; }
+.card-panel[hidden] { display: none; }
+.card-panel p { margin: 0; font-size: 14px; color: var(--navy); }
+.card-panel .link-btn { align-self: flex-start; }
