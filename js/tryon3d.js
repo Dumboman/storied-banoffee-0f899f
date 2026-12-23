@@ -62,6 +62,9 @@ export async function detect(src, live) {
   const lm = MAP68.map(P);
   const p = { eyeL: avg(lm.slice(36, 42)), eyeR: avg(lm.slice(42, 48)), jawL: lm[0], jawR: lm[16], nose: lm[30], bridge: lm[27] };
   p.count = r.faceLandmarks.length; p.lm = lm;
+  // face proportions for the face-shape guess (all divided by cheekbone width)
+  const d = (a, b) => Math.hypot(P(a).x - P(b).x, P(a).y - P(b).y), cheek = d(234, 454);
+  p.fs = { R: d(10, 152) / cheek, J: d(58, 288) / cheek, J2: d(172, 397) / cheek, F: d(54, 284) / cheek, C: d(136, 365) / cheek };
   const m = r.facialTransformationMatrixes && r.facialTransformationMatrixes[k];
   p.mat = m ? Array.from(m.data) : null;
   return p;

@@ -19,7 +19,7 @@ function cap(word) {
 
 // ---------- MY FIT: the customer's face width, saved on this device only ----------
 // Measured once in the try-on (camera or photo). Only the number is kept — no photo, no account.
-var BEST_FIT_ON = false;   // "Find the best fit" is switched OFF while we rethink it. true = turn it on.
+var BEST_FIT_ON = true;    // "Best for you": size + face shape. false = turn it off.
 var MYFIT_KEY = 'philliz-fit';
 var MYFIT_GOOD = 6, MYFIT_OK = 12;   // mm: within 6 = fits, within 12 = a little off
 function myFit() {
@@ -27,10 +27,21 @@ function myFit() {
   try { var f = JSON.parse(localStorage.getItem(MYFIT_KEY)); return f && f.face > 100 && f.face < 190 ? f : null; }
   catch (e) { return null; }
 }
-function saveMyFit(faceMm, pd) {
-  try { localStorage.setItem(MYFIT_KEY, JSON.stringify({ face: Math.round(faceMm), pd: pd, date: Date.now() })); }
+function saveMyFit(faceMm, pd, shape) {
+  var old = null; try { old = JSON.parse(localStorage.getItem(MYFIT_KEY)); } catch (e) {}
+  // a shape the customer picked themselves is kept until they measure again on purpose
+  var keep = old && old.shapeByUser && FACE_SUITS[old.shape];
+  var rec = { face: Math.round(faceMm), pd: pd, date: Date.now(), shape: keep ? old.shape : (shape || (old && old.shape) || null), shapeByUser: !!keep };
+  try { localStorage.setItem(MYFIT_KEY, JSON.stringify(rec)); }
   catch (e) { return false; }
   window.dispatchEvent(new Event('myfitchange')); return true;
+}
+// the customer corrects the face shape guess
+function setMyShape(shape) {
+  var f = myFit(); if (!f || !FACE_SUITS[shape]) return;
+  f.shape = shape; f.shapeByUser = true;
+  try { localStorage.setItem(MYFIT_KEY, JSON.stringify(f)); } catch (e) { return; }
+  window.dispatchEvent(new Event('myfitchange'));
 }
 function forgetMyFit() {
   try { localStorage.removeItem(MYFIT_KEY); } catch (e) {}
@@ -42,6 +53,28 @@ function frameSize(p) {
   return m ? { lens: +m[1], bridge: +m[2], temple: +m[3] } : null;
 }
 function frameWidth(p) { var s = frameSize(p); return s ? 2 * s.lens + s.bridge + 14 : null; }   // +14 mm for the end pieces
+// ---------- FACE SHAPE: which frame shapes usually suit each face (from the face-shape chart) ----------
+// Edit these lists to match your own advice. 'rimless' matches any rimless frame.
+var FACE_NAMES = { oval: 'Oval', round: 'Round', square: 'Square', heart: 'Heart', diamond: 'Diamond', long: 'Long' };
+var FACE_SUITS = {
+  oval:    ['cat-eye', 'rectangle', 'square', 'aviator'],
+  round:   ['rectangle', 'square', 'aviator'],
+  square:  ['round', 'aviator'],
+  heart:   ['round', 'aviator', 'rimless'],
+  diamond: ['square', 'aviator'],
+  long:    ['square', 'aviator']
+};
+function suits(p, face) { var s = FACE_SUITS[face]; return !!s && (s.indexOf(p.shape) > -1 || (p.rim === 'rimless' && s.indexOf('rimless') > -1)); }
+function myShape() { var f = myFit(); return f && FACE_SUITS[f.shape] ? f.shape : null; }
+// lower = better for this customer: size first, then face shape
+function bestRank(p) {
+  var r = fitFor(p), sh = myShape();
+  var size = r ? { good: 0, warn: 1, bad: 2 }[r.cls] : 1;
+  return size * 2 + (sh && !suits(p, sh) ? 1 : 0) + (r ? r.abs / 1000 : 0.5);
+}
+function faceShapeOptions(sel) {
+  return Object.keys(FACE_NAMES).map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + FACE_NAMES[k] + '</option>'; }).join('');
+}
 // { gap, abs, cls: good | warn | bad, label } or null if not measured
 function fitFor(p) {
   var f = myFit(), w = frameWidth(p); if (!f || !w) return null;
@@ -154,7 +187,7 @@ function cardHTML(p) {
         '</a>' +
         '<div class="card-badges">' +
           (p.isNew ? '<span class="badge-new">NEW</span>' : '') +
-          (fitFor(p) && fitFor(p).cls === 'good' ? '<span class="badge-fit">FITS YOU</span>' : '') +
+          (fitFor(p) && fitFor(p).cls === 'good' ? '<span class="badge-fit">' + (myShape() && suits(p, myShape()) ? 'BEST FOR YOU' : 'FITS YOU') + '</span>' : '') +
         '</div>' +
         '<div class="card-icons">' +
           (modelFor(p, p.colours[0]) ? '<button type="button" class="icon-btn card-3d-btn" aria-pressed="false" aria-label="See ' + p.name + ' in 3D" title="See in 3D">' + ICON_3D + '</button>' : '') +
@@ -292,13 +325,6 @@ if (page === 'frame' || page === 'sunglasses') {
   var grid = $('product-grid');
   $('style-total').textContent = items.length;
 
-  // Which frame shapes suit each face shape — edit to match your advice
-  var FACE_SUITS = {
-    round:  ['square', 'rectangle', 'cat-eye'],
-    oval:   ['round', 'square', 'rectangle', 'cat-eye', 'aviator'],
-    square: ['round', 'aviator', 'cat-eye'],
-    heart:  ['round', 'aviator', 'rectangle']
-  };
   var face = null;   // currently chosen face shape
 
   // Read ticked boxes → { gender: ['men'], shape: ['round', 'square'], ... }
@@ -325,16 +351,13 @@ if (page === 'frame' || page === 'sunglasses') {
     if (how === 'newest') copy.sort(function (a, b) { return b.isNew - a.isNew; });
     if (how === 'name')   copy.sort(function (a, b) { return a.name.localeCompare(b.name); });
     if (how === 'shops')  copy.sort(function (a, b) { return b.shops.length - a.shops.length; });
-    if (how === 'fit' && myFit()) copy.sort(function (a, b) {
-      var fa = fitFor(a), fb = fitFor(b);
-      return (fa ? fa.abs : 999) - (fb ? fb.abs : 999);
-    });
+    if (how === 'fit' && myFit()) copy.sort(function (a, b) { return bestRank(a) - bestRank(b); });
     return copy;
   }
 
   function render() {
     var shown = items.filter(function (p) {
-      return matches(p, getFilters()) && (!face || FACE_SUITS[face].includes(p.shape));
+      return matches(p, getFilters()) && (!face || suits(p, face));
     });
     shown = sortList(shown, $('sort').value);
     var cards = shown.map(cardHTML);
@@ -405,12 +428,16 @@ if (page === 'frame' || page === 'sunglasses') {
       return;
     }
     if (!fitOption.parentNode) $('sort').insertBefore(fitOption, $('sort').options[1] || null);
-    var fits = items.filter(function (p) { var r = fitFor(p); return r && r.cls === 'good'; }).length;
+    var sh = myShape();
+    var best = items.filter(function (p) { var r = fitFor(p); return r && r.cls === 'good' && (!sh || suits(p, sh)); }).length;
     fitBar.innerHTML =
-      '<div class="myfit-text"><b>Your face: ' + f.face + ' mm wide.</b> ' + fits + (fits === 1 ? ' style fits' : ' styles fit') + ' you.</div>' +
+      '<div class="myfit-text"><b>Your face: ' + f.face + ' mm wide' + (sh ? ', ' + FACE_NAMES[sh].toLowerCase() + ' shape' : '') + '.</b> ' +
+        best + (best === 1 ? ' style fits' : ' styles fit') + (sh ? ' and suit' + (best === 1 ? 's' : '') : '') + ' you. ' +
+        '<label class="myfit-shape">Face shape <select id="myfit-shape">' + (sh ? '' : '<option value="">Choose…</option>') + faceShapeOptions(sh) + '</select></label></div>' +
       '<div class="myfit-links"><a href="fit.html?measure=1&back=' + listFile + '">Measure again</a>' +
       '<button type="button" id="myfit-forget">Forget my size</button></div>';
     $('myfit-forget').addEventListener('click', forgetMyFit);
+    $('myfit-shape').addEventListener('change', function () { if (this.value) setMyShape(this.value); });
   }
   renderFitBar();
   if (myFit() && !params.get('sort')) $('sort').value = 'fit';
@@ -494,8 +521,10 @@ if (page === 'product') {
   function renderMyFit() {
     var r = fitFor(product), box = $('p-myfit');
     if (!r) { box.innerHTML = '<button type="button" class="link-btn" id="measure-me">Measure my face</button>'; $('measure-me').addEventListener('click', function () { openAR(); }); return; }
+    var sh = myShape();
     box.innerHTML = '<span class="fit-dot ' + r.cls + '"></span>' + r.label +
-      (r.cls === 'good' ? '' : ' · ' + r.abs + ' mm ' + (r.gap > 0 ? 'wider' : 'narrower'));
+      (r.cls === 'good' ? '' : ' · ' + r.abs + ' mm ' + (r.gap > 0 ? 'wider' : 'narrower')) +
+      (sh && suits(product, sh) ? ' · often suits ' + FACE_NAMES[sh].toLowerCase() + ' faces' : '');
   }
   if (BEST_FIT_ON) { renderMyFit(); window.addEventListener('myfitchange', renderMyFit); }
 
@@ -571,7 +600,7 @@ if (page === 'product') {
   // ---- Try-on pop-up (the face scanner only loads when it is opened) ----
   var modal = $('ar-modal');
   var tryonLoaded = null;
-  var TRYON_V = '20261223b';   // change this after updating the try-on files, so browsers fetch the new copy
+  var TRYON_V = '20261223c';   // change this after updating the try-on files, so browsers fetch the new copy
   function loadScript(src) {
     return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
   }
@@ -604,17 +633,35 @@ if (page === 'product') {
     renderThumbs();
   }
 
-  // same type first: real frames (with photos), then the rest — up to 8
-  var tryList = PRODUCTS.filter(function (p) { return p.type === product.type; })
-    .sort(function (a, b) { return (photosFor(b, b.colours[0]).front ? 1 : 0) - (photosFor(a, a.colours[0]).front ? 1 : 0); });
-  tryList = [product].concat(tryList.filter(function (p) { return p !== product; })).slice(0, 8);
+  // same type. Measured face: best for this face first. Otherwise: this frame, then real frames (with photos) — up to 8
+  var sameType = PRODUCTS.filter(function (p) { return p.type === product.type; }), tryList = [], thumbsKey = '';
+  function buildTryList() {
+    if (myFit()) { tryList = sameType.slice().sort(function (a, b) { return bestRank(a) - bestRank(b); }); return; }
+    var l = sameType.slice().sort(function (a, b) { return (photosFor(b, b.colours[0]).front ? 1 : 0) - (photosFor(a, a.colours[0]).front ? 1 : 0); });
+    tryList = [product].concat(l.filter(function (p) { return p !== product; })).slice(0, 8);
+  }
+  buildTryList();
   $('ar-all').href = isSun ? 'sunglasses.html' : 'frames.html';
   $('ar-all').textContent = 'See all ' + (isSun ? 'sunglasses' : 'frames') + ' →';
 
+  function thumbTags(p) {
+    var r = fitFor(p), sh = myShape(); if (!r) return '';
+    var t = [r.cls === 'good' ? '<span class="tt-fit">✓ Fits</span>' : '<span class="tt-off">' + r.label.replace('A little ', 'Bit ') + '</span>'];
+    if (sh && suits(p, sh)) t.push('<span class="tt-shape">✓ Suits</span>');
+    return '<span class="tryon-thumb-tags">' + t.join('') + '</span>';
+  }
+  function renderStripHead() {
+    var f = myFit(), sh = myShape(), head = $('ar-strip-title');
+    if (!f) { head.textContent = 'Try another'; return; }
+    head.innerHTML = 'Best for you <span class="best-note">' + f.face + ' mm face · ' +
+      '<label>shape <select id="ar-shape" aria-label="Your face shape">' + (sh ? '' : '<option value="">?</option>') + faceShapeOptions(sh) + '</select></label></span>';
+    $('ar-shape').addEventListener('change', function () { if (this.value) setMyShape(this.value); });
+  }
   function renderThumbs() {
+    renderStripHead();
     $('ar-thumbs').innerHTML = tryList.map(function (p) {
       return '<button type="button" class="tryon-thumb' + (p === tryP ? ' active' : '') + '" data-id="' + p.id + '" aria-label="Try on ' + p.name + '">' +
-        '<span class="tryon-thumb-img">' + photoOrDrawing(p, p.colours[0]) + '</span><span class="tryon-thumb-code">' + p.id + '</span></button>';
+        '<span class="tryon-thumb-img">' + photoOrDrawing(p, p.colours[0]) + '</span><span class="tryon-thumb-code">' + p.id + '</span>' + thumbTags(p) + '</button>';
     }).join('');
     $('ar-thumbs').querySelectorAll('.tryon-thumb').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -625,6 +672,15 @@ if (page === 'product') {
       });
     });
   }
+
+  // the try-on measured the face (or the shape was changed): re-sort only when the order or the tags change
+  window.addEventListener('myfitchange', function () {
+    buildTryList();
+    var k = tryList.map(function (p) { return p.id + thumbTags(p); }).join() + '|' + JSON.stringify(myFit() && [myFit().face, myShape()]);
+    if (k === thumbsKey) return;
+    var first = !thumbsKey; thumbsKey = k; renderThumbs();
+    if (first) $('ar-thumbs').scrollLeft = 0;
+  });
 
   function openAR() {
     modal.hidden = false;
