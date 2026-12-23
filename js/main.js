@@ -571,15 +571,16 @@ if (page === 'product') {
   // ---- Try-on pop-up (the face scanner only loads when it is opened) ----
   var modal = $('ar-modal');
   var tryonLoaded = null;
+  var TRYON_V = '20261223b';   // change this after updating the try-on files, so browsers fetch the new copy
   function loadScript(src) {
     return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
   }
   function loadTryOn() {
     return tryonLoaded || (tryonLoaded = loadScript('js/vendor/face-api.js')
       .then(function () { return loadScript('js/vendor/face-models.js'); })
-      .then(function () { return loadScript('js/noglasses.js'); })
-      .then(function () { return loadScript('js/beauty.js'); })
-      .then(function () { return loadScript('js/fit.js'); }));
+      .then(function () { return loadScript('js/noglasses.js?v=' + TRYON_V); })
+      .then(function () { return loadScript('js/beauty.js?v=' + TRYON_V); })
+      .then(function () { return loadScript('js/fit.js?v=' + TRYON_V); }));
   }
   // ---- Try-on pop-up: the frame being tried can change ("Try another") without closing ----
   var tryP = product, tryColour = product.colours[0];
