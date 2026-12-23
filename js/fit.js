@@ -134,11 +134,15 @@ function noteWidth(p) {
   if (st.distState !== 'ok' || st.locked) return;
   var r = p.wr || dist(p.jawL, p.jawR) / dist(p.eyeL, p.eyeR);
   st.ratio = st.ratio ? st.ratio * .85 + r * .15 : r; st.ratioN++;
-  var h = st.hist || (st.hist = []); h.push(r); if (h.length > 40) h.shift();
-  if (h.length < 40) return;
-  var lo = Math.min.apply(null, h), hi = Math.max.apply(null, h);
-  if ((hi - lo) * clampPd() <= 4 || st.ratioN >= 150) {
-    st.locked = h.slice().sort(function (a, b) { return a - b; })[20];   // middle reading
+  // keep the last few seconds of readings (measure page 3.5 s, try-on 1.5 s) — the same time on fast and slow phones
+  var span = MEASURING ? 3500 : 1500, now = Date.now(), h = st.hist || (st.hist = []);
+  if (!st.histT0) st.histT0 = now;
+  h.push({ r: r, t: now }); while (h.length && now - h[0].t > span) h.shift();
+  if (now - st.histT0 < span || (h.length < 12 && now - st.histT0 < span * 3) || !h.length) return;
+  var srt = h.map(function (q) { return q.r; }).sort(function (a, b) { return a - b; }), N = srt.length;
+  var spread = (srt[Math.floor(N * 0.9)] - srt[Math.floor(N * 0.1)]) * clampPd();
+  if (spread <= 5 || now - st.histT0 > span * 3) {
+    st.locked = srt[N >> 1];   // middle reading
     if (MEASURING) setTimeout(freezeScan, 0);
   }
 }
@@ -147,8 +151,13 @@ function noteWidth(p) {
 function freezeScan() {
   var live = st.live; if (!live || !st.locked || st.card) return;
   var snap = document.createElement('canvas'); snap.width = live.canvas.width; snap.height = live.canvas.height; snap.getContext('2d').drawImage(live.canvas, 0, 0);
-  var a = shapeAcc;
-  st.scan = { ratio: st.locked, shape: faceShape(), gap: a && a.m >= 10 ? a.gap : null, source: snap, pts: st.pts, lm: st.lm };
+  var a = shapeAcc, ratio = st.locked, scans = 1, prev = savedFit();
+  // average with earlier scans on this device (up to the last 5), unless this one is clearly a different face
+  if (prev && prev.face && prev.pd) {
+    var nowMm = ratio * clampPd(), prevMm = prev.face * clampPd() / prev.pd;
+    if (Math.abs(nowMm - prevMm) <= 8) { var n = Math.min(prev.scans || 1, 4); ratio = (prevMm * n + nowMm) / (n + 1) / clampPd(); scans = n + 1; }
+  }
+  st.scan = { ratio: ratio, scans: scans, shape: faceShape(), gap: a && a.m >= 10 ? a.gap : null, source: snap, pts: st.pts, lm: st.lm };
   stopCamera(); st.source = snap; setTag('Scanned', false);
   saveKey = ''; refresh();
 }
@@ -258,7 +267,7 @@ function drawCard() {
   stage.addEventListener('pointerup', function () { drag = null; });
   stage.addEventListener('pointercancel', function () { drag = null; });
 })();
-function resetMeasure() { st.locked = null; st.hist = []; st.ratio = null; st.ratioN = 0; shapeAcc = null; saveKey = ''; }
+function resetMeasure() { st.locked = null; st.hist = []; st.histT0 = 0; st.ratio = null; st.ratioN = 0; shapeAcc = null; saveKey = ''; }
 function isBestFit(p, face) {
   var list = PRODUCTS.filter(function (q) { return q.type === p.type; })
     .sort(function (a, b) { return Math.abs(frontMm(sizeOf(a)) - face) - Math.abs(frontMm(sizeOf(b)) - face); });
@@ -447,7 +456,7 @@ function renderMeasure(m, face) {
   }
   // 1: scanned
   box.hidden = false;
-  box.innerHTML = '<div class="sz-line">' + sizeFor(face, bridgeGuess()).html + '</div>' +
+  box.innerHTML = '<div class="sz-line">' + sizeFor(faceMm(), bridgeGuess()).html + '</div>' +
     '<div class="sz-legend"><span>lens width</span><span>bridge</span><span>arm length</span></div>' +
     '<p class="sz-suits">suits your face' + (sh ? ' · <b>' + FACE_NAMES[sh].toLowerCase() + '</b> face shape' : '') + (st.cardChecked ? ' · <b>✓ checked with a card</b>' : '') + '</p>';
   btn.disabled = false; btn.textContent = 'Scan again';
@@ -458,7 +467,7 @@ function renderMeasure(m, face) {
 }
 function seeFrames() {
   if (!measureState().ok) return;
-  saveMyFit(faceMm(), clampPd(), faceShape(), bridgeGuess()); stopCamera();
+  saveMyFit(faceMm(), clampPd(), faceShape(), bridgeGuess(), st.scan && st.scan.scans); stopCamera();
   location.href = backList() + '?sort=fit';
 }
 function onSaveFit() {
@@ -500,12 +509,13 @@ function faceShape() {
 // Saves the size + shape by itself once the face is measured, so "Best for you" works straight away.
 var autoSaved = { t: 0, face: 0, shape: null };
 function autoSave() {
-  if (!BEST_FIT_ON || !measureState().ok) return;
+  if (!BEST_FIT_ON || !measureState().ok || (MEASURING && !st.scan)) return;   // measure page: only the finished scan
   var face = Math.round(faceMm()), shape = faceShape(), now = Date.now();
-  if (Math.abs(face - autoSaved.face) < 3 && shape === autoSaved.shape) return;
+  var scans = st.scan && st.scan.scans;
+  if (Math.abs(face - autoSaved.face) < 3 && shape === autoSaved.shape && scans === autoSaved.scans) return;
   if (now - autoSaved.t < 1500) return;
-  autoSaved = { t: now, face: face, shape: shape };
-  saveMyFit(face, clampPd(), shape, bridgeGuess());
+  autoSaved = { t: now, face: face, shape: shape, scans: scans };
+  saveMyFit(face, clampPd(), shape, bridgeGuess(), st.scan && st.scan.scans);
 }
 
 // ---------- 3D try-on (MediaPipe face tracking + the frame's 3D model) ----------
@@ -513,7 +523,7 @@ function autoSave() {
 var t3 = null, t3Try = null;
 function load3D() {
   if (t3Try) return t3Try;
-  t3Try = import(new URL('js/tryon3d.js?v=20261223h', document.baseURI).href)
+  t3Try = import(new URL('js/tryon3d.js?v=20261223i', document.baseURI).href)
     .then(function (m) { return m.init().then(function () { t3 = m; frame3D(); return m; }); })
     .catch(function (e) { if (window.console) console.warn('3D try-on not available:', e); t3 = null; return null; });
   return t3Try;

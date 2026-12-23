@@ -27,12 +27,12 @@ function myFit() {
   try { var f = JSON.parse(localStorage.getItem(MYFIT_KEY)); return f && f.face > 100 && f.face < 190 ? f : null; }
   catch (e) { return null; }
 }
-function saveMyFit(faceMm, pd, shape, bridge) {
+function saveMyFit(faceMm, pd, shape, bridge, scans) {
   var old = null; try { old = JSON.parse(localStorage.getItem(MYFIT_KEY)); } catch (e) {}
   // a shape the customer picked themselves is kept until they measure again on purpose
   var keep = old && old.shapeByUser && FACE_SUITS[old.shape];
   var rec = { face: Math.round(faceMm), pd: pd, date: Date.now(), shape: keep ? old.shape : (shape || (old && old.shape) || null), shapeByUser: !!keep,
-    bridge: bridge || (old && old.bridge) || null };
+    bridge: stableBridge(bridge) || (old && old.bridge) || null, lensC: lensCenter(faceMm), scans: scans || 1 };
   try { localStorage.setItem(MYFIT_KEY, JSON.stringify(rec)); }
   catch (e) { return false; }
   window.dispatchEvent(new Event('myfitchange')); return true;
@@ -57,8 +57,20 @@ function frameSize(p) {
 // lens: the frame front (2 lenses + bridge + 14 mm end pieces) should be about as wide as the face, give or take 4 mm
 // bridge: from the gap between the eyes (rough); arm: from head size (a camera can't see the ears)
 function armFor(face) { return face < 136 ? 140 : face <= 146 ? 145 : 150; }
-function sizeFor(face, bridge) {
-  var b = bridge || 18, lo = Math.round((face - 4 - b - 14) / 2), hi = Math.round((face + 4 - b - 14) / 2), t = armFor(face);
+// Steady sizes: the lens range only moves when the face reading clearly moves (not when it wobbles),
+// and it does not depend on the bridge guess (worked out with a standard 18 mm bridge).
+function savedFit() { try { var f = JSON.parse(localStorage.getItem(MYFIT_KEY)); return f && f.face ? f : null; } catch (e) { return null; } }
+function lensCenter(face) {
+  var c = (face - 18 - 14) / 2, f = savedFit();
+  if (f && f.lensC && Math.abs(c - f.lensC) < 1.25) return f.lensC;   // within ±2.5 mm of face: keep the same size
+  return Math.round(c);
+}
+function stableBridge(b) {
+  var f = savedFit(); if (!b) return b;
+  return f && f.bridge && Math.abs(b - f.bridge) <= 1 ? f.bridge : b;
+}
+function sizeFor(face, bridge, lensC) {
+  var c = lensC || lensCenter(face), b = stableBridge(bridge) || 18, lo = c - 2, hi = c + 2, t = armFor(face);
   return { lens: [lo, hi], bridge: [b - 1, b + 1], arm: t,
     html: '<span class="sz">' + lo + '–' + hi + '</span><span class="sz-box">□</span><span class="sz">' + (b - 1) + '–' + (b + 1) + '</span><span class="sz-dash">–</span><span class="sz">' + t + '</span>',
     text: lo + '–' + hi + ' □ ' + (b - 1) + '–' + (b + 1) + ' – ' + t };
@@ -468,7 +480,7 @@ if (page === 'frame' || page === 'sunglasses') {
     var sh = myShape();
     var picks = bestPicks(page).map(function (p) { return p.id; }).join(', ');
     fitBar.innerHTML =
-      '<div class="myfit-text"><b>Your size: ' + sizeFor(f.face, f.bridge).text + (sh ? ' · ' + FACE_NAMES[sh].toLowerCase() + ' face' : '') + '.</b> ' +
+      '<div class="myfit-text"><b>Your size: ' + sizeFor(f.face, f.bridge, f.lensC).text + (sh ? ' · ' + FACE_NAMES[sh].toLowerCase() + ' face' : '') + '.</b> ' +
         'Best fits for you: ' + picks + '. ' +
         '<label class="myfit-shape">Face shape <select id="myfit-shape">' + (sh ? '' : '<option value="">Choose…</option>') + faceShapeOptions(sh) + '</select></label></div>' +
       '<div class="myfit-links"><a href="fit.html?measure=1&back=' + listFile + '">Measure again</a>' +
@@ -637,7 +649,7 @@ if (page === 'product') {
   // ---- Try-on pop-up (the face scanner only loads when it is opened) ----
   var modal = $('ar-modal');
   var tryonLoaded = null;
-  var TRYON_V = '20261223h';   // change this after updating the try-on files, so browsers fetch the new copy
+  var TRYON_V = '20261223i';   // change this after updating the try-on files, so browsers fetch the new copy
   function loadScript(src) {
     return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
   }
@@ -690,7 +702,7 @@ if (page === 'product') {
   function renderStripHead() {
     var f = myFit(), sh = myShape(), head = $('ar-strip-title');
     if (!f) { head.textContent = 'Try another'; return; }
-    head.innerHTML = 'Best for you <span class="best-note">size ' + sizeFor(f.face, f.bridge).text + ' · ' +
+    head.innerHTML = 'Best for you <span class="best-note">size ' + sizeFor(f.face, f.bridge, f.lensC).text + ' · ' +
       '<label>shape <select id="ar-shape" aria-label="Your face shape">' + (sh ? '' : '<option value="">?</option>') + faceShapeOptions(sh) + '</select></label></span>';
     $('ar-shape').addEventListener('change', function () { if (this.value) setMyShape(this.value); });
   }
