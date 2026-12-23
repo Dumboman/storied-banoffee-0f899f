@@ -75,7 +75,7 @@
 
           <button class="btn btn-red" id="open-ar" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="4"/></svg>
-            Try it on with your camera
+            Try it on
           </button>
           <a href="#shops" class="btn btn-outline">See which shops have it</a>
 
@@ -126,6 +126,13 @@
             <label><input type="checkbox" id="noGlass" checked> Hide my glasses</label>
           </div>
           <div class="tryon-count" id="countdown" aria-live="assertive" hidden></div>
+          <div class="tryon-choose" id="tryChoose" hidden>
+            <h3>How do you want to try it on?</h3>
+            <p class="sub">Nothing is recorded or uploaded.</p>
+            <button type="button" class="choose-btn rec" id="chooseLive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="4"/></svg><span class="cb-text"><b>Live camera</b><span>See the frame move with you in 3D</span></span><em class="choose-tag">BEST</em></button>
+            <button type="button" class="choose-btn" id="choosePhoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg><span class="cb-text"><b>Use a photo</b><span>Pick one from your gallery or take a new one</span></span></button>
+            <small>You can switch any time.</small>
+          </div>
           <div class="beauty-bar" id="beautyBar">
             <label><input type="checkbox" id="beauty" checked> Beauty</label>
             <input id="beautyAmt" type="range" min="0" max="100" value="55" aria-label="Beauty strength">
