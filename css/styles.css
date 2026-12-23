@@ -974,3 +974,15 @@ body.no-scroll { overflow: hidden; }
 .card-panel[hidden] { display: none; }
 .card-panel p { margin: 0; font-size: 14px; color: var(--navy); }
 .card-panel .link-btn { align-self: flex-start; }
+
+/* "Your measurement" panel in the sky band (where the face-shape buttons were) */
+.myfit-hero { width: min(420px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; background: var(--white); color: var(--navy); box-shadow: 0 10px 30px rgba(11, 42, 91, 0.25); }
+.myfit-hero .mh-title { font-family: var(--font-display); font-size: 24px; letter-spacing: 1px; }
+.myfit-hero .mh-text { margin: 0; font-size: 14px; color: var(--slate); }
+.myfit-hero .mh-text b { color: var(--navy); }
+.myfit-hero .btn { align-self: flex-start; padding: 12px 22px; }
+.myfit-hero .mh-size { padding: 12px 8px; background: var(--sky-light); }
+.myfit-hero .sz { font-size: 34px; }
+.myfit-hero .myfit-shape { margin: 0; }
+.myfit-hero .myfit-links { gap: 18px; }
+@media (max-width: 600px) { .myfit-hero .sz { font-size: 26px; } }
