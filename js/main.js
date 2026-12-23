@@ -458,10 +458,10 @@ if (page === 'frame' || page === 'sunglasses') {
   });
 
   if (BEST_FIT_ON) {
-  // ---- Best fit: bar above the grid + "Best fit for me" sort ----
+  // ---- Best fit: panel in the sky band (before / after measuring) + "Best fit for me" sort ----
   var fitBar = document.createElement('div');
-  fitBar.className = 'myfit-bar'; fitBar.id = 'myfit-bar';
-  document.querySelector('.grid-toolbar').before(fitBar);
+  fitBar.className = 'myfit-hero'; fitBar.id = 'myfit-bar';
+  document.querySelector('.sky-band-inner').appendChild(fitBar);
   var listFile = page === 'sunglasses' ? 'sunglasses.html' : 'frames.html';
   var fitOption = document.createElement('option');
   fitOption.value = 'fit'; fitOption.textContent = 'Best fit for me';
@@ -472,7 +472,8 @@ if (page === 'frame' || page === 'sunglasses') {
       if (fitOption.parentNode) fitOption.remove();
       if ($('sort').value === 'fit') $('sort').value = 'recommended';
       fitBar.innerHTML =
-        '<div class="myfit-text"><b>Not sure of your size?</b> Measure your face once and we\'ll show which ' + (page === 'sunglasses' ? 'sunglasses' : 'frames') + ' fit you.</div>' +
+        '<div class="mh-title">NOT SURE OF YOUR SIZE?</div>' +
+        '<p class="mh-text">Measure your face once with your camera and we\'ll show which ' + (page === 'sunglasses' ? 'sunglasses' : 'frames') + ' fit you. Takes about 10 seconds.</p>' +
         '<a class="btn btn-red" href="fit.html?measure=1&back=' + listFile + '">Measure my face</a>';
       return;
     }
@@ -480,9 +481,11 @@ if (page === 'frame' || page === 'sunglasses') {
     var sh = myShape();
     var picks = bestPicks(page).map(function (p) { return p.id; }).join(', ');
     fitBar.innerHTML =
-      '<div class="myfit-text"><b>Your size: ' + sizeFor(f.face, f.bridge, f.lensC).text + (sh ? ' · ' + FACE_NAMES[sh].toLowerCase() + ' face' : '') + '.</b> ' +
-        'Best fits for you: ' + picks + '. ' +
-        '<label class="myfit-shape">Face shape <select id="myfit-shape">' + (sh ? '' : '<option value="">Choose…</option>') + faceShapeOptions(sh) + '</select></label></div>' +
+      '<div class="mh-title">YOUR MEASUREMENT</div>' +
+      '<div class="mh-size"><div class="sz-line">' + sizeFor(f.face, f.bridge, f.lensC).html + '</div>' +
+        '<div class="sz-legend"><span>lens width</span><span>bridge</span><span>arm length</span></div></div>' +
+      '<p class="mh-text">Best fits for you: <b>' + picks + '</b></p>' +
+      '<label class="myfit-shape">Face shape <select id="myfit-shape">' + (sh ? '' : '<option value="">Choose…</option>') + faceShapeOptions(sh) + '</select></label>' +
       '<div class="myfit-links"><a href="fit.html?measure=1&back=' + listFile + '">Measure again</a>' +
       '<button type="button" id="myfit-forget">Forget my size</button></div>';
     $('myfit-forget').addEventListener('click', forgetMyFit);
@@ -649,7 +652,7 @@ if (page === 'product') {
   // ---- Try-on pop-up (the face scanner only loads when it is opened) ----
   var modal = $('ar-modal');
   var tryonLoaded = null;
-  var TRYON_V = '20261223i';   // change this after updating the try-on files, so browsers fetch the new copy
+  var TRYON_V = '20261223j';   // change this after updating the try-on files, so browsers fetch the new copy
   function loadScript(src) {
     return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
   }
