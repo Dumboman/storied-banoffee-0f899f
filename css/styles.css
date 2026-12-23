@@ -957,3 +957,10 @@ body.no-scroll { overflow: hidden; }
 .sz-legend span:nth-child(3) { grid-column: 5; }
 .sz-suits { margin: 4px 0 0; text-align: center; font-size: 15px; color: var(--navy); }
 @media (max-width: 600px) { .sz { font-size: 30px; } }
+
+/* Measure page: distance guide on the camera picture */
+.measure-guide { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 3; padding: 10px 18px; background: rgba(11,42,91,.88); color: #fff; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.measure-guide.done { background: rgba(31,122,69,.92); }
+.measure-guide[hidden] { display: none; }
+#remeasure { align-self: flex-start; }
+#remeasure[hidden] { display: none; }
