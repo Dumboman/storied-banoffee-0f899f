@@ -941,3 +941,7 @@ body.no-scroll { overflow: hidden; }
 .myfit-shape { margin-left: 6px; font-size: 13px; color: var(--slate); white-space: nowrap; }
 .myfit-shape select { font-size: 13px; }
 .tryon-strip-head { flex-wrap: wrap; row-gap: 4px; }
+
+/* Measure page: just the face, no frame on it */
+.measuring .fit-verdict, .measuring .fit-framesize, .measuring .fit-lift, .measuring #timerBtn, .measuring .glass-bar,
+.measuring .side-hint, .measuring .beauty-bar, .measuring .fit-check { display: none !important; }
