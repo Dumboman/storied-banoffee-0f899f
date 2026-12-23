@@ -360,7 +360,7 @@ async function useFaceCanvas(c, tag, note) {
   if (t3 && z.c !== c) { var p2 = await t3.detect(z.c, false); if (p2) z.p = p2; }
   st.mat = z.p.mat || null; delete z.p.mat; st.lm = z.p.lm || null;
   st.source = z.c; st.w = z.c.width; st.h = z.c.height; st.pts = z.p;
-  checkGlasses(z.c, z.p.lm); st.real = true;
+  checkGlasses(z.c, z.p.lm); st.real = true; sideHint(true);
   setTag(tag, false);
   faceMsg(photoWarning(p) || note || ''); infoKey = ''; refresh();
 }
@@ -372,7 +372,7 @@ function setTag(text, live) {
   t.textContent = text; t.classList.toggle('is-live', live);
   var m = $('tryon-mirror'); if (m) m.classList.toggle('is-live', live);
 }
-function stopLive() { if (!st.live) return; st.live.stream.getTracks().forEach(function (t) { t.stop(); }); st.live = null; st.mat = null; st.lm = null; if (t3) t3.resetSmooth(); $('liveLabel').textContent = 'Start camera'; faceMsg(''); setGlasses(false); showTimer(false); if (st.sample) { st.source = st.sample.source; st.w = st.sample.w; st.h = st.sample.h; st.pts = st.sample.pts; setTag('Sample face', false); st.real = false; infoKey = ''; refresh(); } }
+function stopLive() { if (!st.live) return; st.live.stream.getTracks().forEach(function (t) { t.stop(); }); st.live = null; st.mat = null; st.lm = null; if (t3) t3.resetSmooth(); $('liveLabel').textContent = 'Start camera'; faceMsg(''); setGlasses(false); showTimer(false); if (st.sample) { st.source = st.sample.source; st.w = st.sample.w; st.h = st.sample.h; st.pts = st.sample.pts; setTag('Sample face', false); st.real = false; sideHint(false); infoKey = ''; refresh(); } }
 async function startLive() {
   if (st.live) { stopLive(); return; }
   justSaved = false;
@@ -382,7 +382,7 @@ async function startLive() {
     if (!t3Try) faceMsg('Loading the 3D try-on…'); await loadTracker();
     var v = document.createElement('video'); v.playsInline = true; v.muted = true; v.srcObject = stream; await v.play();
     var c = document.createElement('canvas'); c.width = v.videoWidth || 640; c.height = v.videoHeight || 480; var g = c.getContext('2d');
-    var live = { stream: stream, target: null, miss: 0, canvas: c, gs: 0 }; st.live = live; st.real = true; infoKey = ''; setGlasses(false); showTimer(true); st.ratio = null; st.ratioN = 0;
+    var live = { stream: stream, target: null, miss: 0, canvas: c, gs: 0 }; st.live = live; st.real = true; infoKey = ''; sideHint(false); setGlasses(false); showTimer(true); st.ratio = null; st.ratioN = 0;
     $('liveLabel').textContent = 'Stop camera'; setTag('LIVE', true); faceMsg('Look at the camera.');
     st.source = c; st.w = c.width; st.h = c.height; st.pts = null;
     var paint = function () {
@@ -506,6 +506,9 @@ if (onFitPage && params.get('measure')) {
 // ---------- choose: live camera or a photo (remembers the last choice) ----------
 function savedWay() { try { return localStorage.getItem('philliz-tryon-way'); } catch (e) { return null; } }
 function saveWay(w) { try { localStorage.setItem('philliz-tryon-way', w); } catch (e) {} }
+// on a photo, point to the live camera for the side view
+function sideHint(on) { var h = $('sideHint'); if (h) h.hidden = !(on && liveAllowed()); }
+if ($('sideHint')) $('sideHint').onclick = function () { saveWay('live'); sideHint(false); startLive(); };
 function showChoice(on) { var c = $('tryChoose'); if (c) c.hidden = !on; }
 if ($('chooseLive')) {
   if (!liveAllowed()) $('chooseLive').hidden = true;
