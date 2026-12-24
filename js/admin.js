@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var VERSION = 'admin v4 · 45° pictures';
+  var VERSION = 'admin v5 · shops & WhatsApp';
   var KEY = 'philliz-admin';
   var cfg = load();
   var data = null;          // { SHOPS, COLOURS, PRODUCTS } from GitHub
@@ -139,7 +139,7 @@
     return gh('/contents/js/data.js?ref=' + encodeURIComponent(cfg.branch), { raw: true, allow404: true, headers: { Accept: 'application/vnd.github.raw' } })
       .then(function (src) {
         if (src == null) return null;
-        return new Function(src + '\n;return { SHOPS: SHOPS, COLOURS: COLOURS, PRODUCTS: PRODUCTS };')();
+        return new Function(src + '\n;return { SHOPS: SHOPS, COLOURS: COLOURS, PRODUCTS: PRODUCTS, SETTINGS: typeof SETTINGS !== "undefined" ? SETTINGS : {} };')();
       }).catch(function (e) {
         if (e.status === 401 || e.status === 403 || e.status === 404) throw e;
         console.warn('Reading data.js from GitHub failed, trying another way:', e.message);
@@ -151,7 +151,7 @@
             return gh('/git/blobs/' + f.sha).then(function (b) {
               var bin = atob(b.content.replace(/\s/g, '')), u8 = new Uint8Array(bin.length);
               for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-              return new Function(new TextDecoder().decode(u8) + '\n;return { SHOPS: SHOPS, COLOURS: COLOURS, PRODUCTS: PRODUCTS };')();
+              return new Function(new TextDecoder().decode(u8) + '\n;return { SHOPS: SHOPS, COLOURS: COLOURS, PRODUCTS: PRODUCTS, SETTINGS: typeof SETTINGS !== "undefined" ? SETTINGS : {} };')();
             });
           }).catch(function (e2) {
             console.warn('Second way failed too, using the live site copy:', e2.message);
@@ -161,7 +161,7 @@
   }
   function fetchSiteCopy() {
         return fetch('js/data.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (src) {
-          return new Function(src + '\n;return { SHOPS: SHOPS, COLOURS: COLOURS, PRODUCTS: PRODUCTS };')();
+          return new Function(src + '\n;return { SHOPS: SHOPS, COLOURS: COLOURS, PRODUCTS: PRODUCTS, SETTINGS: typeof SETTINGS !== "undefined" ? SETTINGS : {} };')();
         });
   }
   function writeDataJS(d) {
@@ -173,7 +173,9 @@
       '// =========================================================\n\n' +
       'var SHOPS = [\n' + d.SHOPS.map(line).join(',\n') + '\n];\n\n' +
       'var COLOURS = ' + JSON.stringify(d.COLOURS, null, 2) + ';\n\n' +
-      'var PRODUCTS = [\n' + d.PRODUCTS.map(line).join(',\n') + '\n];\n';
+      'var PRODUCTS = [\n' + d.PRODUCTS.map(line).join(',\n') + '\n];\n\n' +
+      '// WhatsApp message and other site settings (Shops & WhatsApp in the admin)\n' +
+      'var SETTINGS = ' + JSON.stringify(d.SETTINGS || (data && data.SETTINGS) || {}, null, 2) + ';\n';
   }
 
   // ---------------------------------------------------------
@@ -184,7 +186,7 @@
     if (!v) { v = document.createElement('small'); v.id = 'adm-version'; document.querySelector('.adm-head .logo').after(v); }
     v.textContent = VERSION;
     $('disconnect').hidden = !cfg.token;
-    ['connect', 'setup', 'list', 'editor'].forEach(function (s) { show(s, false); });
+    ['connect', 'setup', 'list', 'editor', 'shops'].forEach(function (s) { show(s, false); });
     if (!cfg.token) {
       show('connect', true);
       $('c-owner').value = cfg.owner || ''; $('c-repo').value = cfg.repo || ''; $('c-branch').value = cfg.branch || 'main';
@@ -262,6 +264,81 @@
 
   // ---------- editor ----------
   $('add').onclick = function () { openEditor(null); };
+
+  // ---------------------------------------------------------
+  // Shops & WhatsApp
+  // ---------------------------------------------------------
+  var WA_DEFAULT = 'Hi! I saw {frame} ({code}) in {colour} on the PHILLIZ website. My size is {mysize}. Is it available at {shop}?';
+  var AREAS = ['north', 'east', 'central', 'west'];
+  var shopDraft = [];
+  // Singapore numbers: 8 digits → add 65. Keeps only digits.
+  function waNumber(v) { var d = String(v || '').replace(/\D/g, ''); return d.length === 8 ? '65' + d : d; }
+  function fillWA(tpl, vars) {   // same rules as the website (js/main.js)
+    var parts = String(tpl || '').split(/(?<=[.!?])\s+/);
+    var kept = parts.filter(function (sen) { return !/\{(\w+)\}/.test(sen) || sen.match(/\{(\w+)\}/g).every(function (t) { return vars[t.slice(1, -1)]; }); });
+    return kept.join(' ').replace(/\{(\w+)\}/g, function (m, k) { return vars[k] != null ? vars[k] : m; }).trim();
+  }
+  function shopRowHTML(sh, i) {
+    var f = function (key, label, ph) { return '<label class="adm-field">' + label + '<input data-i="' + i + '" data-k="' + key + '" value="' + esc(sh[key]) + '" placeholder="' + (ph || '') + '"></label>'; };
+    return '<div class="shop-row">' +
+      '<div class="adm-row"><b>' + esc(sh.name || 'New shop') + ' <span class="shop-id">' + esc(sh.id) + '</span></b>' +
+      '<button type="button" class="link-btn" data-del="' + i + '">Remove shop</button></div>' +
+      '<div class="adm-grid">' + f('name', 'Shop name') +
+        '<label class="adm-field">Area<select data-i="' + i + '" data-k="area">' + AREAS.map(function (a) { return '<option' + (sh.area === a ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select></label>' +
+        f('address', 'Address') + f('hours', 'Opening hours', 'e.g. Mon–Sat 11am–9pm') + f('phone', 'Phone', 'e.g. 6123 4567') +
+        '<label class="adm-field">WhatsApp number<input data-i="' + i + '" data-k="whatsapp" value="' + esc(sh.whatsapp) + '" placeholder="e.g. 9123 4567">' +
+          '<small><a class="wa-test" data-test="' + i + '" href="#" target="_blank" rel="noopener">Test: open WhatsApp to this number</a></small></label>' +
+        f('maps', 'Google Maps link', 'https://maps.app.goo.gl/…') +
+      '</div></div>';
+  }
+  function renderShopsEditor() {
+    $('shop-rows').innerHTML = shopDraft.map(shopRowHTML).join('');
+    updateWAPreview();
+  }
+  function updateWAPreview() {
+    var p = data.PRODUCTS.find(function (x) { return x.id === 'KN9562'; }) || data.PRODUCTS[0] || {}, sh = shopDraft[0] || { name: 'the shop' };
+    $('wa-preview').textContent = fillWA($('wa-msg').value, { frame: p.name, code: p.id, colour: (p.colours || [])[0], size: p.size, mysize: '52–56 □ 19–21 – 145', shop: sh.name, link: location.origin + location.pathname.replace(/admin\.html$/, '') + 'product.html?id=' + p.id }) || '(empty)';
+  }
+  $('open-shops').onclick = function () {
+    shopDraft = JSON.parse(JSON.stringify(data.SHOPS || []));
+    $('wa-msg').value = (data.SETTINGS && data.SETTINGS.waMessage) || WA_DEFAULT;
+    show('list', false); show('shops', true); renderShopsEditor(); msg('');
+  };
+  $('shops-back').onclick = function () { show('shops', false); show('list', true); msg(''); };
+  $('wa-msg').oninput = updateWAPreview;
+  $('shop-rows').addEventListener('input', function (e) {
+    var t = e.target, i = t.dataset.i; if (i == null) return;
+    shopDraft[+i][t.dataset.k] = t.value; if (t.dataset.k === 'name' && +i === 0) updateWAPreview();
+  });
+  $('shop-rows').addEventListener('change', function (e) { var t = e.target; if (t.tagName === 'SELECT') shopDraft[+t.dataset.i][t.dataset.k] = t.value; });
+  $('shop-rows').addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.dataset.test != null) {
+      var n = waNumber(shopDraft[+t.dataset.test].whatsapp);
+      if (n.length < 10) { e.preventDefault(); msg('Type the WhatsApp number first (8 digits, or with 65 in front).', 'err'); return; }
+      t.href = 'https://wa.me/' + n;
+    }
+    if (t.dataset.del != null) { shopDraft.splice(+t.dataset.del, 1); renderShopsEditor(); }
+  });
+  $('shop-add').onclick = function () {
+    var max = shopDraft.concat(data.SHOPS || []).reduce(function (m, sh) { var n = +String(sh.id).replace(/\D/g, ''); return n > m ? n : m; }, 0);
+    shopDraft.push({ id: 'shop' + (max + 1), name: '', area: 'central', address: '', hours: '', phone: '', whatsapp: '', maps: '' });
+    renderShopsEditor();
+    var rows = document.querySelectorAll('.shop-row'); rows[rows.length - 1].scrollIntoView({ block: 'center' });
+  };
+  $('shops-save').onclick = function () {
+    var bad = shopDraft.filter(function (sh) { return !String(sh.name).trim(); });
+    if (bad.length) { msg('Every shop needs a name.', 'err'); return; }
+    var shops = shopDraft.map(function (sh) { var o = Object.assign({}, sh); if (o.whatsapp && !/X/.test(o.whatsapp)) o.whatsapp = waNumber(o.whatsapp); return o; });
+    var ids = shops.map(function (sh) { return sh.id; });
+    // frames that listed a removed shop no longer do
+    var products = data.PRODUCTS.map(function (p) { return p.shops ? Object.assign({}, p, { shops: p.shops.filter(function (id) { return ids.indexOf(id) > -1; }) }) : p; });
+    var next = { SHOPS: shops, COLOURS: data.COLOURS, PRODUCTS: products, SETTINGS: Object.assign({}, data.SETTINGS, { waMessage: $('wa-msg').value.trim() || WA_DEFAULT }) };
+    var btn = $('shops-save'); btn.disabled = true; msg('Saving…');
+    commit('Update shops and WhatsApp message', [{ path: 'js/data.js', blob: new Blob([writeDataJS(next)], { type: 'text/javascript' }) }], [], function () {})
+      .then(function () { data = next; btn.disabled = false; shopDraft = JSON.parse(JSON.stringify(shops)); renderShopsEditor(); msg('Shops and message saved. The website updates in about a minute.', 'ok'); })
+      .catch(function (e) { btn.disabled = false; msg(errText(e), 'err'); });
+  };
 
   // Make the 45° picture for every frame colour from the 3D models already on GitHub, then publish once
   $('redo-angles').onclick = function () {
@@ -664,7 +741,7 @@
     var list = data.PRODUCTS.slice();
     if (editing) list[list.indexOf(editing)] = p;
     else { var firstSun = list.findIndex(function (x) { return x.type === 'sunglasses'; }); if (p.type === 'frame' && firstSun !== -1) list.splice(firstSun, 0, p); else list.push(p); }
-    var next = { SHOPS: data.SHOPS, COLOURS: colours, PRODUCTS: list };
+    var next = { SHOPS: data.SHOPS, COLOURS: colours, PRODUCTS: list, SETTINGS: data.SETTINGS || {} };
     files.push({ path: 'js/data.js', blob: new Blob([writeDataJS(next)], { type: 'text/javascript' }) });
 
     var btn = $('publish'); btn.disabled = true;

@@ -506,15 +506,43 @@ if (page === 'frame' || page === 'sunglasses') {
 // =========================================================
 // SHOP CARDS (product page + shops page)
 // =========================================================
+// ---- WhatsApp: the message is set in the admin (Shops & WhatsApp) ----
+var WA_DEFAULT = 'Hi! I saw {frame} ({code}) in {colour} on the PHILLIZ website. My size is {mysize}. Is it available at {shop}?';
+// Fills the tags. A sentence whose tag has nothing to fill in is left out (e.g. no measured size yet).
+function fillWA(tpl, vars) {
+  var parts = String(tpl || '').split(/(?<=[.!?])\s+/);
+  var kept = parts.filter(function (sen) { var tags = sen.match(/\{(\w+)\}/g); return !tags || tags.every(function (t) { return vars[t.slice(1, -1)]; }); });
+  return kept.join(' ').replace(/\{(\w+)\}/g, function (m, k) { return vars[k] != null ? vars[k] : ''; }).trim();
+}
+var WA_PRODUCT = null;   // set on a product page
+function waURL(shop) {
+  var p = WA_PRODUCT, f = typeof myFit === 'function' ? myFit() : null, colourEl = document.getElementById('colour-name');
+  var num = String(shop.whatsapp || '').replace(/\D/g, '');
+  if (!p) {   // shops page: no frame chosen yet
+    return 'https://wa.me/' + num + '?text=' + encodeURIComponent('Hi ' + shop.name + ', I found you on the PHILLIZ website. ' +
+      (f ? 'My frame size is ' + sizeFor(f.face, f.bridge, f.lensC).text + '. ' : '') + 'Which PHILLIZ frames do you have in stock?');
+  }
+  var text = fillWA((typeof SETTINGS !== 'undefined' && SETTINGS.waMessage) || WA_DEFAULT, {
+    frame: p && p.name, code: p && p.id, colour: p && (colourEl && colourEl.textContent || p.colours[0]),
+    size: p && p.size, mysize: f ? sizeFor(f.face, f.bridge, f.lensC).text : '', shop: shop.name,
+    link: p ? location.origin + location.pathname.replace(/[^\/]*$/, '') + 'product.html?id=' + p.id : ''
+  }) || 'Hi! I found ' + shop.name + ' on the PHILLIZ website.';
+  return 'https://wa.me/' + num + '?text=' + encodeURIComponent(text);
+}
 function shopCardHTML(s) {
   return '' +
     '<article class="shop-card" data-area="' + s.area + '">' +
       '<h3>' + s.name + '</h3>' +
       '<span>' + cap(s.area) + ' · ' + s.address + '</span>' +
       '<span>' + s.hours + ' · ' + s.phone + '</span>' +
-      '<div class="actions"><a href="' + s.maps + '">Directions</a><a href="https://wa.me/' + s.whatsapp + '">WhatsApp</a></div>' +
+      '<div class="actions"><a href="' + s.maps + '" target="_blank" rel="noopener">Directions</a>' + (String(s.whatsapp || '').replace(/\D/g, '').length >= 10 ? '<a class="wa-link" data-shop="' + s.id + '" href="https://wa.me/' + String(s.whatsapp).replace(/\D/g, '') + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + '</div>' +
     '</article>';
 }
+// build the message at the moment of the tap (so it has the colour picked and the latest size)
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('.wa-link'); if (!a) return;
+  var shop = SHOPS.find(function (x) { return x.id === a.dataset.shop; }); if (shop) a.href = waURL(shop);
+});
 
 function renderShops(list) {
   $('shop-list').innerHTML = list.map(shopCardHTML).join('');
@@ -722,12 +750,13 @@ if (page === 'product') {
   pickColour(product.colours.indexOf(startColour) > -1 ? startColour : product.colours[0]);
 
   // shops that carry it
+  WA_PRODUCT = product;
   renderShops(product.shops.map(findShop).filter(Boolean));
 
   // ---- Try-on pop-up (the face scanner only loads when it is opened) ----
   var modal = $('ar-modal');
   var tryonLoaded = null;
-  var TRYON_V = '20261224c';   // change this after updating the try-on files, so browsers fetch the new copy
+  var TRYON_V = '20261224d';   // change this after updating the try-on files, so browsers fetch the new copy
   function loadScript(src) {
     return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
   }
