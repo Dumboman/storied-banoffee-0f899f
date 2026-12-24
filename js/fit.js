@@ -527,7 +527,7 @@ function autoSave() {
 var t3 = null, t3Try = null;
 function load3D() {
   if (t3Try) return t3Try;
-  t3Try = import(new URL('js/tryon3d.js?v=20261224e', document.baseURI).href)
+  t3Try = import(new URL('js/tryon3d.js?v=20261224f', document.baseURI).href)
     .then(function (m) { return m.init().then(function () { t3 = m; frame3D(); return m; }); })
     .catch(function (e) { if (window.console) console.warn('3D try-on not available:', e); t3 = null; return null; });
   return t3Try;

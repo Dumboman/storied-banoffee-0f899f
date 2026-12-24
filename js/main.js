@@ -6,6 +6,16 @@
 var page = document.body.dataset.page;
 var params = new URLSearchParams(window.location.search);
 
+// ---------- ARCHIVE: sunglasses stay in the admin but are hidden on the site ----------
+// Turn them back on in the admin (Shops & WhatsApp → "Show sunglasses on the website").
+var SUN_ON = typeof SETTINGS !== 'undefined' && SETTINGS.showSunglasses === true;
+if (SUN_ON) document.documentElement.classList.add('sun-on');
+else {
+  var sunIds = PRODUCTS.filter(function (p) { return p.type === 'sunglasses'; }).map(function (p) { return p.id; });
+  if (page === 'sunglasses' || (page === 'product' && sunIds.indexOf(params.get('id')) >= 0)) location.replace('frames.html');
+  PRODUCTS = PRODUCTS.filter(function (p) { return p.type !== 'sunglasses'; });
+}
+
 // ---------- Small helpers ----------
 function $(id) { return document.getElementById(id); }
 
@@ -756,7 +766,7 @@ if (page === 'product') {
   // ---- Try-on pop-up (the face scanner only loads when it is opened) ----
   var modal = $('ar-modal');
   var tryonLoaded = null;
-  var TRYON_V = '20261224e';   // change this after updating the try-on files, so browsers fetch the new copy
+  var TRYON_V = '20261224f';   // change this after updating the try-on files, so browsers fetch the new copy
   function loadScript(src) {
     return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
   }
@@ -870,7 +880,7 @@ if (page === 'product') {
 // Searches name, model code, type, shape, colour, material, rim, lens.
 // "round black" = must match BOTH words.
 // =========================================================
-var POPULAR = ['Round', 'Tortoise', 'Titanium', 'Cat-eye', 'Sunglasses', 'Polarised'];
+var POPULAR = SUN_ON ? ['Round', 'Tortoise', 'Titanium', 'Cat-eye', 'Sunglasses', 'Polarised'] : ['Round', 'Square', 'Tortoise', 'Titanium', 'Cat-eye', 'Browline'];
 
 (function setupSearch() {
   var openBtn = document.querySelector('.header-right [aria-label="Search"]');

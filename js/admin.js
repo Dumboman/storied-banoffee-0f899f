@@ -315,6 +315,7 @@
     shopDraft = JSON.parse(JSON.stringify(data.SHOPS || []));
     shopDraft.forEach(function (sh) { sh._frames = data.PRODUCTS.filter(function (p) { return (p.shops || []).indexOf(sh.id) > -1; }).map(function (p) { return p.id; }); });
     $('wa-msg').value = (data.SETTINGS && data.SETTINGS.waMessage) || WA_DEFAULT;
+    $('show-sun').checked = !!(data.SETTINGS && data.SETTINGS.showSunglasses);
     show('list', false); show('shops', true); renderShopsEditor(); msg('');
   };
   $('shops-back').onclick = function () { show('shops', false); show('list', true); msg(''); };
@@ -357,7 +358,7 @@
     var products = data.PRODUCTS.map(function (p) {
       return Object.assign({}, p, { shops: shopDraft.filter(function (sh) { return sh._frames.indexOf(p.id) > -1; }).map(function (sh) { return sh.id; }) });
     });
-    var next = { SHOPS: shops, COLOURS: data.COLOURS, PRODUCTS: products, SETTINGS: Object.assign({}, data.SETTINGS, { waMessage: $('wa-msg').value.trim() || WA_DEFAULT }) };
+    var next = { SHOPS: shops, COLOURS: data.COLOURS, PRODUCTS: products, SETTINGS: Object.assign({}, data.SETTINGS, { waMessage: $('wa-msg').value.trim() || WA_DEFAULT, showSunglasses: $('show-sun').checked }) };
     var btn = $('shops-save'); btn.disabled = true; msg('Saving…');
     commit('Update shops and WhatsApp message', [{ path: 'js/data.js', blob: new Blob([writeDataJS(next)], { type: 'text/javascript' }) }], [], function () {})
       .then(function () { data = next; btn.disabled = false; renderShopsEditor(); msg('Shops and message saved. The website updates in about a minute.', 'ok'); })
