@@ -566,12 +566,15 @@ if (page === 'product') {
     ['Material', cap(product.material)],
     ['Fits', product.fits]
   ];
-  $('p-specs').innerHTML = specs.map(function (row) { return '<dt>' + row[0] + '</dt><dd>' + row[1] + '</dd>'; }).join('') +
-    (BEST_FIT_ON ? '<dt>Your fit</dt><dd id="p-myfit"></dd>' : '');
+  // the details now sit inside the size guide (size and "your fit" are shown there already)
+  var specsHTML = specs.filter(function (row) { return row[0] !== 'Size'; })
+    .map(function (row) { return '<div><dt>' + row[0] + '</dt><dd>' + row[1] + '</dd></div>'; }).join('');
+  if ($('p-specs')) $('p-specs').hidden = true;
 
   // "Your fit" line — uses the saved face width, if any
   function renderMyFit() {
     var r = fitFor(product), box = $('p-myfit');
+    if (!box) return;
     if (!r) { box.innerHTML = '<button type="button" class="link-btn" id="measure-me">Measure my face</button>'; $('measure-me').addEventListener('click', function () { openAR(); }); return; }
     var sh = myShape();
     box.innerHTML = '<span class="fit-dot ' + r.cls + '"></span>' + r.label +
@@ -629,6 +632,7 @@ if (page === 'product') {
     var card = function (title, svg, k, note) { return '<div class="sg-card"><h4>' + title + '</h4>' + svg + nums(k) + '<small>' + note + '</small></div>'; };
     $('size-guide').innerHTML =
       '<summary>Size guide</summary>' +
+      '<dl class="sg-specs">' + specsHTML + '</dl>' +
       '<div class="sg-intro"><p>The size is printed on the inside of either arm of the frame.</p><span class="sg-arm">' + sz.lens + '□' + sz.bridge + '-' + sz.temple + '</span></div>' +
       '<div class="sg-grid">' +
         card('Lens width', drawLens, 'lens', 'How wide each lens is, in mm.') +
@@ -723,7 +727,7 @@ if (page === 'product') {
   // ---- Try-on pop-up (the face scanner only loads when it is opened) ----
   var modal = $('ar-modal');
   var tryonLoaded = null;
-  var TRYON_V = '20261224a';   // change this after updating the try-on files, so browsers fetch the new copy
+  var TRYON_V = '20261224b';   // change this after updating the try-on files, so browsers fetch the new copy
   function loadScript(src) {
     return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
   }
