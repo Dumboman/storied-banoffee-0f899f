@@ -26,6 +26,16 @@
     .adm-field input, .adm-field select { font: inherit; font-weight: 400; font-size: 15px; padding: 10px 12px; border: 1px solid #C5D2DF; background: var(--white); color: var(--navy); }
     .adm-field small { font-weight: 400; color: var(--slate); }
     .adm-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .adm-field textarea { font: inherit; font-weight: 400; font-size: 15px; padding: 10px 12px; border: 1px solid #C5D2DF; color: var(--navy); resize: vertical; }
+    .adm-field code { background: #EEF3F8; padding: 0 4px; font-size: 12px; }
+    .wa-preview { margin: 12px 0 6px; padding: 12px 14px; background: #E7F8EE; border-left: 4px solid #25D366; font-size: 14px; }
+    .wa-preview p { margin: 6px 0 0; white-space: pre-wrap; color: var(--navy); }
+    .wa-h3 { margin: 22px 0 10px; font-size: 16px; }
+    .shop-row { border: 1px solid var(--line); padding: 14px; margin-bottom: 12px; }
+    .shop-row .adm-row { justify-content: space-between; margin-bottom: 10px; }
+    .shop-row .shop-id { font-size: 12px; color: var(--slate); }
+    .shop-row .link-btn { color: #c0392b; }
+    .wa-test { font-size: 13px; color: #128C7E; text-decoration: underline; }
     .adm-msg { padding: 12px 14px; font-size: 14px; margin: 0 0 16px; }
     .adm-msg.ok { background: #DCEFE3; color: #17693F; }
     .adm-msg.err { background: #F7DFDB; color: #A02C23; }
@@ -97,12 +107,33 @@
       <section class="adm-card" id="list" hidden>
         <div class="adm-row" style="justify-content: space-between; margin-bottom: 14px">
           <div><h2>Frames &amp; sunglasses</h2><p style="margin:0" class="adm-status" id="list-count"></p></div>
-          <div class="adm-row" style="gap:8px"><button class="btn btn-white" id="redo-angles" type="button">Make 45° pictures</button><button class="btn btn-red" id="add" type="button">+ Add a frame</button></div>
+          <div class="adm-row" style="gap:8px"><button class="btn btn-white" id="open-shops" type="button">Shops &amp; WhatsApp</button><button class="btn btn-white" id="redo-angles" type="button">Make 45° pictures</button><button class="btn btn-red" id="add" type="button">+ Add a frame</button></div>
         </div>
         <table class="adm-list">
           <thead><tr><th></th><th>Code</th><th>Name</th><th class="hide-sm">Type</th><th class="hide-sm">Colours</th><th class="hide-sm">Shops</th><th></th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
+      </section>
+
+      <!-- 3b. Shops & WhatsApp -->
+      <section class="adm-card" id="shops" hidden>
+        <div class="adm-row" style="justify-content: space-between; margin-bottom: 8px">
+          <h2>Shops &amp; WhatsApp</h2>
+          <button class="btn btn-white" id="shops-back" type="button">&larr; Back to frames</button>
+        </div>
+        <p>When a customer taps <b>WhatsApp</b> on a shop, WhatsApp opens with this message ready to send to that shop.</p>
+        <label class="adm-field">Message customers send
+          <textarea id="wa-msg" rows="4"></textarea>
+          <small>Tags filled in for each customer: <code>{frame}</code> frame name · <code>{code}</code> · <code>{colour}</code> · <code>{size}</code> frame size · <code>{mysize}</code> customer's measured size · <code>{shop}</code> shop name · <code>{link}</code> frame page.
+          A sentence whose tag has nothing to fill in (e.g. the customer hasn't measured) is left out.</small>
+        </label>
+        <div class="wa-preview"><b>Preview</b> <span class="adm-status">(KN9562 in Black, a customer who measured, first shop)</span><p id="wa-preview"></p></div>
+        <h3 class="wa-h3">Shops</h3>
+        <div id="shop-rows"></div>
+        <div class="adm-row" style="margin-top: 14px">
+          <button class="btn btn-white" id="shop-add" type="button">+ Add a shop</button>
+          <button class="btn btn-red" id="shops-save" type="button">Save shops &amp; message</button>
+        </div>
       </section>
 
       <!-- 4. Add / edit -->
@@ -148,6 +179,6 @@
   </div>
 
   <script src="js/vendor/gltf-transform.js"></script>
-  <script src="js/admin.js"></script>
+  <script src="js/admin.js?v=20261224d"></script>
 </body>
 </html>
