@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Jost:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20261224f">
+  <link rel="stylesheet" href="css/styles.css?v=20261224g">
 </head>
 <body data-page="home">
 
@@ -53,38 +53,55 @@
 
         <div class="hero-text">
           <span class="bar"></span>
-          <p>Frames for every face. Try them on at a shop near you.</p>
+          <p>Frames for every face. Try them on your face, then at a shop near you.</p>
           <div class="hero-buttons">
-            <a href="frames.html" class="btn btn-red">Browse Frames ↗</a>
-            <a href="shops.html" class="btn btn-white">Find a Shop</a>
+            <a href="fit.html" class="btn btn-red">Try On Now ↗</a>
+            <a href="frames.html" class="btn btn-white">Browse Frames</a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ================= CATEGORIES ================= -->
-    <section class="section">
-      <div class="container">
-        <h2 class="section-title" style="margin-bottom: 28px">BROWSE BY CATEGORY</h2>
-        <div class="categories">
-          <!-- Add a photo with: style="background-image: url('images/men.jpg')" -->
-          <a href="frames.html?gender=men" class="category"><span>MEN</span><span class="arrow">→</span></a>
-          <a href="frames.html?gender=women" class="category"><span>WOMEN</span><span class="arrow">→</span></a>
-          <a href="sunglasses.html" class="category"><span>SUNGLASSES</span><span class="arrow">→</span></a>
+    <!-- ================= HOW IT WORKS (3-2-1 phone + steps) ================= -->
+    <section class="hw">
+      <div class="container hw-in">
+        <div class="hx-phone" aria-hidden="true">
+          <div class="hx-screen hx-cam">
+            <svg class="hx-sil" viewBox="0 0 280 360">
+              <path d="M140 52c-46 0-74 34-74 84 0 30 8 56 22 76 14 20 32 32 52 32s38-12 52-32c14-20 22-46 22-76 0-50-28-84-74-84z" fill="#3b4c63"/>
+              <path d="M20 360c6-62 52-96 120-96s114 34 120 96z" fill="#3b4c63"/>
+              <ellipse cx="140" cy="146" rx="82" ry="112" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="10 8" opacity=".85"/>
+            </svg>
+            <img class="hx-frame" id="hx-frame" src="images/products/M872/black-front.png" alt="">
+            <div class="hx-count"><span>3</span><span>2</span><span>1</span></div>
+            <div class="hx-flash"></div>
+            <div class="hx-fit">✓ Best fit for you<br><b>52–54 □ 18 – 145</b></div>
+          </div>
+        </div>
+        <div class="hw-steps">
+          <h2 class="hw-title">TRY THEM ON IN 10 SECONDS.</h2>
+          <ol>
+            <li><b>1</b><a href="fit.html?measure=1&amp;back=frames.html">MEASURE YOUR FACE</a></li>
+            <li><b>2</b><a href="frames.html?sort=fit">SEE WHAT FITS YOU</a></li>
+            <li><b>3</b><a href="shops.html">TRY IT AT A SHOP</a></li>
+          </ol>
+          <a href="fit.html" class="btn btn-red">Try On Now ↗</a>
         </div>
       </div>
     </section>
 
-    <!-- ================= NEW ARRIVALS ================= -->
-    <section class="section" id="new-arrivals" style="padding-top: 0">
+    <!-- ================= POPULAR | NEW (one swipe row with tabs) ================= -->
+    <section class="section" id="new-arrivals">
       <div class="container">
         <div class="section-head">
-          <h2 class="section-title">NEW ARRIVALS</h2>
-          <a href="frames.html?sort=newest" class="link-red">View all →</a>
+          <div class="sw-tabs" role="tablist">
+            <button type="button" class="sw-tab active" data-tab="popular" role="tab" aria-selected="true">POPULAR</button>
+            <button type="button" class="sw-tab" data-tab="new" role="tab" aria-selected="false">NEW</button>
+          </div>
+          <div class="sw-nav"><button type="button" class="sw-btn" data-go="-1" aria-label="Back">←</button><button type="button" class="sw-btn" data-go="1" aria-label="More">→</button></div>
         </div>
-
-        <!-- Cards are generated from js/data.js (items with isNew: true) -->
-        <div class="grid grid-4" id="new-grid"></div>
+        <!-- Cards come from js/data.js: Popular = ticked "Popular" in the admin, New = ticked "NEW" -->
+        <div class="sw-row" id="sw-row"></div>
       </div>
     </section>
 
@@ -93,7 +110,7 @@
       <div class="container">
         <div>
           <h2>TRY THEM ON IN PERSON.</h2>
-          <p>[NUMBER] optical shops across Singapore carry our frames.</p>
+          <p>Find a PHILLIZ optical shop near you in Singapore.</p>
         </div>
         <a href="shops.html" class="btn btn-red">Find a Shop Near You</a>
       </div>
@@ -129,6 +146,6 @@
   </footer>
 
   <script src="js/data.js"></script>
-  <script src="js/main.js?v=20261224f"></script>
+  <script src="js/main.js?v=20261224g"></script>
 </body>
 </html>
