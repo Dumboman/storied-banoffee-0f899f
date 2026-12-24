@@ -1012,3 +1012,10 @@ body.no-scroll { overflow: hidden; }
 @media (max-width: 420px) { .sg-nums { font-size: 17px; } }
 .sg-you small a { color: var(--sky); text-decoration: underline; }
 .sg-verdict .fit-dot { flex: none; }
+
+/* frame details inside the size guide */
+.sg-specs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 0; }
+.sg-specs div { padding: 8px 10px; background: #f4f6f8; }
+.sg-specs dt { font-size: 11px; letter-spacing: .5px; text-transform: uppercase; color: var(--slate); }
+.sg-specs dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: var(--navy); }
+@media (max-width: 600px) { .sg-specs { grid-template-columns: 1fr 1fr; } }
