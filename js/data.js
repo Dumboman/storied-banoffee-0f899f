@@ -1,11 +1,11 @@
 // =========================================================
 // PHILLIZ — ALL PRODUCTS AND SHOPS.
 // This file is written by the admin page (admin.html). Edit there, not here.
-// Updated 2026-12-23 07:12 UTC
+// Updated 2026-12-24 04:27 UTC
 // =========================================================
 
 var SHOPS = [
-  {"id":"shop1","name":"[SHOP NAME 1]","area":"east","address":"[ADDRESS]","hours":"[HOURS]","phone":"[PHONE]","whatsapp":"65XXXXXXXX","maps":"#"},
+  {"id":"shop1","name":"Home","area":"west","address":"630123","hours":"0000","phone":"90270222","whatsapp":"6590270222","maps":"#"},
   {"id":"shop2","name":"[SHOP NAME 2]","area":"central","address":"[ADDRESS]","hours":"[HOURS]","phone":"[PHONE]","whatsapp":"65XXXXXXXX","maps":"#"},
   {"id":"shop3","name":"[SHOP NAME 3]","area":"north","address":"[ADDRESS]","hours":"[HOURS]","phone":"[PHONE]","whatsapp":"65XXXXXXXX","maps":"#"},
   {"id":"shop4","name":"[SHOP NAME 4]","area":"west","address":"[ADDRESS]","hours":"[HOURS]","phone":"[PHONE]","whatsapp":"65XXXXXXXX","maps":"#"},
@@ -55,3 +55,8 @@ var PRODUCTS = [
   {"id":"PZ2005","type":"sunglasses","name":"Sun 05","gender":"women","shape":"round","polarised":false,"material":"metal","colours":["Gold","Rose"],"shops":["shop2"],"isNew":false,"photo":"","size":"51□20-140","fits":"Small–medium face","price":"[FROM $XX]"},
   {"id":"PZ2006","type":"sunglasses","name":"Sun 06","gender":"men","shape":"rectangle","polarised":true,"material":"acetate","colours":["Black","Tortoise"],"shops":["shop1","shop3","shop5"],"isNew":false,"photo":"","size":"56□17-145","fits":"Large face","price":"[FROM $XX]"}
 ];
+
+// WhatsApp message and other site settings (Shops & WhatsApp in the admin)
+var SETTINGS = {
+  "waMessage": "Hi! I saw {frame} ({code}) in {colour} on the PHILLIZ website. My size is {mysize}. Is it available at {shop}?"
+};
