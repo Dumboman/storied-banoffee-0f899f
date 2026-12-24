@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PHILLIZ — Optical Frames</title>
+  <meta name="description" content="Browse PHILLIZ optical frames, then try them on at an optical shop near you in Singapore.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Jost:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css?v=20261224f">
+<style>
+.hx { background: var(--sky) url("images/sky-hero.jpg") center bottom / cover no-repeat; padding: 56px 0 0; overflow: hidden; }
+.hx-in { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: end; }
+.hx-text { padding-bottom: 70px; }
+.hx-label { font-size: 12px; letter-spacing: .18em; font-weight: 700; color: #0b2a5b; margin-bottom: 14px; }
+.hx-title { font-family: "Anton", Impact, sans-serif; font-size: clamp(44px, 6vw, 84px); line-height: .95; color: #fff; text-shadow: 0 2px 18px rgba(11,42,91,.25); margin: 0 0 18px; }
+.hx-sub { font-size: 18px; color: #0b2a5b; max-width: 440px; margin: 0 0 24px; }
+.hx-phone { justify-self: center; width: 300px; background: #111; border-radius: 38px 38px 0 0; padding: 12px 12px 0; box-shadow: 0 20px 60px rgba(11,42,91,.35); }
+.hx-screen { position: relative; border-radius: 28px 28px 0 0; overflow: hidden; height: 360px; }
+.hx-screen img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; display: block; }
+.hx-tag { position: absolute; top: 12px; left: 12px; background: rgba(255,255,255,.92); border-radius: 20px; padding: 5px 12px; font-size: 12px; font-weight: 700; color: #0b2a5b; }
+.hx-fit { position: absolute; bottom: 14px; left: 12px; right: 12px; background: #e9f7ee; border: 1px solid #9bd3ae; color: #146c3a; border-radius: 12px; padding: 9px 12px; font-size: 13px; }
+.hx-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.hx-step { display: block; background: #eef5fb; border-radius: 14px; padding: 24px; color: #0b2a5b; text-decoration: none; transition: transform .15s; }
+.hx-step:hover { transform: translateY(-3px); }
+.hx-step h3 { margin: 12px 0 6px; font-size: 20px; } .hx-step p { margin: 0; color: #44607f; }
+.hx-n { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #d7261e; color: #fff; font-weight: 800; }
+.hx-shapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+.hx-shape { display: flex; flex-direction: column; align-items: center; gap: 4px; background: #f4f8fc; border-radius: 14px; padding: 20px 12px; text-decoration: none; color: #0b2a5b; }
+.hx-shape img { width: 100%; height: 80px; object-fit: contain; mix-blend-mode: multiply; }
+.hx-shape b { font-size: 17px; } .hx-shape span { font-size: 13px; color: #6a83a0; }
+.hx-b2b { background: #1d4f8c; color: #fff; padding: 56px 0; }
+.hx-b2b-in { display: flex; justify-content: space-between; align-items: center; gap: 32px; flex-wrap: wrap; }
+.hx-b2b h2 { font-family: "Anton", Impact, sans-serif; font-size: clamp(28px, 3.4vw, 44px); margin: 0 0 14px; }
+.hx-b2b ul { margin: 0; padding-left: 20px; line-height: 1.9; color: #d6e4f3; }
+@media (max-width: 800px) { .hx-in { grid-template-columns: 1fr; } .hx-text { padding-bottom: 10px; } .hx-steps { grid-template-columns: 1fr; } .hx-shapes { grid-template-columns: 1fr 1fr; } .hx-shape img { height: 56px; } .hx-phone { width: 250px; } .hx-screen { height: 300px; } }
+.sw-row { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * 20px) / 4.3); gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0; padding-bottom: 10px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.sw-row::-webkit-scrollbar { display: none; }
+.sw-row > * { scroll-snap-align: start; min-width: 0; }
+.sw-more { display: grid; place-items: center; background: #eef5fb; border-radius: 12px; color: #d7261e; font-weight: 700; text-decoration: none; min-height: 200px; }
+.sw-nav { display: flex; gap: 8px; align-items: center; }
+.sw-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #c9d8e8; background: #fff; color: #0b2a5b; font-size: 18px; cursor: pointer; }
+.sw-btn:hover { background: #0b2a5b; color: #fff; }
+@media (max-width: 800px) { .sw-row { grid-auto-columns: 62%; gap: 14px; margin-right: -20px; padding-right: 20px; } .sw-btn { display: none; } }
+.hx-cam { background: radial-gradient(circle at 50% 35%, #5c7593, #1c2a3d); }
+.hx-sil { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hx-screen .hx-frame { position: absolute; left: 50%; top: 36%; width: 62%; height: auto; object-fit: contain; transform: translate(-50%, -50%); filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)); opacity: 0; animation: hxFrame 7s infinite; }
+.hx-count { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.hx-count span { grid-area: 1 / 1; font: 900 110px/1 "Anton", Impact, sans-serif; color: #fff; text-shadow: 0 4px 20px rgba(0,0,0,.4); opacity: 0; }
+.hx-count span:nth-child(1) { animation: hxNum 7s infinite 0s; }
+.hx-count span:nth-child(2) { animation: hxNum 7s infinite .9s; }
+.hx-count span:nth-child(3) { animation: hxNum 7s infinite 1.8s; }
+.hx-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: hxFlash 7s infinite; }
+.hx-cam .hx-tag, .hx-cam .hx-fit { opacity: 0; animation: hxShow 7s infinite; }
+@keyframes hxNum { 0% { opacity: 0; transform: scale(1.4); } 3% { opacity: 1; transform: scale(1); } 11% { opacity: 1; } 13%, 100% { opacity: 0; } }
+@keyframes hxFlash { 0%, 38% { opacity: 0; } 39% { opacity: .9; } 46%, 100% { opacity: 0; } }
+@keyframes hxFrame { 0%, 40% { opacity: 0; transform: translate(-50%, -80%); } 48% { opacity: 1; transform: translate(-50%, -50%); } 92% { opacity: 1; transform: translate(-50%, -50%); } 97%, 100% { opacity: 0; transform: translate(-50%, -50%); } }
+@keyframes hxShow { 0%, 50% { opacity: 0; } 55%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hx-count, .hx-flash { display: none; } .hx-frame, .hx-cam .hx-tag, .hx-cam .hx-fit { animation: none; opacity: 1; } }
+.card-shops.ask { color: #d7261e; }
+</style>
+</head>
+<body data-page="home">
+
+  <!-- ================= HEADER ================= -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-left">
+        <a href="index.html" class="logo">PHILLIZ</a>
+        <nav class="main-nav" aria-label="Main">
+          <a href="frames.html">Frames</a>
+          <a href="sunglasses.html">Sunglasses</a>
+          <a href="#new-arrivals">New Arrivals</a>
+          <a href="about.html">About</a>
+        </nav>
+      </div>
+      <div class="header-right">
+        <button class="icon-btn" aria-label="Search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+        </button>
+        <button class="icon-btn" aria-label="Saved frames">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>
+        </button>
+        <a href="shops.html" class="btn btn-red">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+          Find a Shop
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO: the try-on is the hook -->
+    <section class="hx">
+      <div class="container hx-in">
+        <div class="hx-text">
+          <div class="hx-label">VIRTUAL TRY-ON · FREE · NOTHING SAVED</div>
+          <h1 class="hx-title">TRY <span id="hx-n">15</span> FRAMES ON YOUR FACE.</h1>
+          <p class="hx-sub">In 10 seconds, with your camera or a photo. Then find a shop near you that has them.</p>
+          <div class="hero-buttons">
+            <a href="fit.html" class="btn btn-red">Try on now →</a>
+            <a href="fit.html?measure=1&back=frames.html" class="btn btn-white">Measure my face</a>
+          </div>
+        </div>
+        <div class="hx-phone">
+          <div class="hx-screen hx-cam">
+            <svg class="hx-sil" viewBox="0 0 280 360" aria-hidden="true">
+              <path d="M140 52c-46 0-74 34-74 84 0 30 8 56 22 76 14 20 32 32 52 32s38-12 52-32c14-20 22-46 22-76 0-50-28-84-74-84z" fill="#3b4c63"/>
+              <path d="M20 360c6-62 52-96 120-96s114 34 120 96z" fill="#3b4c63"/>
+              <ellipse cx="140" cy="146" rx="82" ry="112" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="10 8" opacity=".85"/>
+            </svg>
+            <img class="hx-frame" src="images/products/M872/black-front.png" alt="">
+            <div class="hx-count"><span>3</span><span>2</span><span>1</span></div>
+            <div class="hx-flash"></div>
+            <div class="hx-tag">Clark Browline · M872</div>
+            <div class="hx-fit">✓ Best fit for you<br><b>52–54 □ 18 – 145</b></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title" style="margin-bottom:28px">HOW IT WORKS</h2>
+        <div class="hx-steps">
+          <a class="hx-step" href="fit.html?measure=1&back=frames.html"><span class="hx-n">1</span><h3>Measure your face</h3><p>10 seconds with your camera. Only the number is kept, on your phone.</p></a>
+          <a class="hx-step" href="frames.html"><span class="hx-n">2</span><h3>See what fits you</h3><p>Every frame shows if it's your size, and the 3 best fits are marked.</p></a>
+          <a class="hx-step" href="shops.html"><span class="hx-n">3</span><h3>Try it at a shop</h3><p>See which shop has it and WhatsApp them before you go.</p></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOP BY SHAPE (real frame photos) -->
+    <section class="section" style="padding-top:0">
+      <div class="container">
+        <h2 class="section-title" style="margin-bottom:28px">SHOP BY SHAPE</h2>
+        <div class="hx-shapes" id="hx-shapes"></div>
+      </div>
+    </section>
+
+    <div id="new-grid" hidden></div>
+    <!-- SWIPE ROWS -->
+    <section class="section" style="padding-top:0">
+      <div class="container">
+        <div class="section-head"><h2 class="section-title">POPULAR</h2>
+          <div class="sw-nav"><button class="sw-btn" data-go="-1" data-row="row-pop" aria-label="Back">←</button><button class="sw-btn" data-go="1" data-row="row-pop" aria-label="More">→</button><a href="frames.html" class="link-red">View all →</a></div></div>
+        <div class="sw-row" id="row-pop"></div>
+      </div>
+    </section>
+    <section class="section" style="padding-top:0">
+      <div class="container">
+        <div class="section-head"><h2 class="section-title">NEW ARRIVALS</h2>
+          <div class="sw-nav"><button class="sw-btn" data-go="-1" data-row="row-new" aria-label="Back">←</button><button class="sw-btn" data-go="1" data-row="row-new" aria-label="More">→</button><a href="frames.html?sort=newest" class="link-red">View all →</a></div></div>
+        <div class="sw-row" id="row-new"></div>
+      </div>
+    </section>
+
+    <!-- FOR OPTICAL SHOPS -->
+    <section class="hx-b2b">
+      <div class="container hx-b2b-in">
+        <div>
+          <div class="hx-label" style="color:#cfe3f6">FOR OPTICAL SHOPS</div>
+          <h2>STOCK PHILLIZ. WE SEND CUSTOMERS TO YOU.</h2>
+          <ul>
+            <li>Your shop listed free on our Find a Shop page</li>
+            <li>Customers arrive knowing their size and the frame they want</li>
+            <li>They WhatsApp your shop directly — no middleman</li>
+          </ul>
+        </div>
+        <a href="https://wa.me/6590270222?text=Hi%20Yida%2C%20I%27d%20like%20to%20stock%20PHILLIZ%20frames." class="btn btn-red">WhatsApp us to stock PHILLIZ</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-brand">
+        <a href="index.html" class="logo">PHILLIZ</a>
+        <span>Philliz Trading Pte Ltd, Singapore</span>
+      </div>
+      <div>
+        <h3>Browse</h3>
+        <ul>
+          <li><a href="frames.html">Frames</a></li>
+          <li><a href="sunglasses.html">Sunglasses</a></li>
+          <li><a href="#new-arrivals">New Arrivals</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Help</h3>
+        <ul>
+          <li><a href="shops.html">Find a Shop</a></li>
+          <li><a href="#">Frame size guide</a></li>
+          <li><a href="about.html">About us</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/main.js?v=20261224f"></script>
+<script>
+// preview only: shapes from real frames, and "In shops now" = frames a shop has
+(function () {
+  var order = ['round','square','rectangle','aviator','cat-eye','browline'], seen = {}, html = '';
+  PRODUCTS.forEach(function (p) {
+    if (seen[p.shape] || p.type !== 'frame') return; var c = p.photos && p.photos[p.colours[0]]; if (!c || !c.front) return;
+    seen[p.shape] = { img: c.front, n: PRODUCTS.filter(function (q) { return q.shape === p.shape; }).length };
+  });
+  order.concat(Object.keys(seen)).forEach(function (k) { if (seen[k] && !seen[k].done) { seen[k].done = 1;
+    html += '<a class="hx-shape" href="frames.html?shape=' + k + '"><img src="' + seen[k].img + '" alt=""><b>' + cap(k) + '</b><span>' + seen[k].n + ' styles</span></a>'; } });
+  document.getElementById('hx-shapes').innerHTML = html;
+  // Popular (preview): frames stocked in the most shops first. Real version: a "Popular" tick in the admin.
+  var frames = PRODUCTS.filter(function (p) { return p.type === 'frame'; });
+  var pop = frames.slice().sort(function (a, b) { return b.shops.length - a.shops.length; }).slice(0, 10);
+  var nw = frames.filter(function (p) { return p.isNew; });
+  document.getElementById('row-pop').innerHTML = pop.map(cardHTML).join('') + '<a class="sw-more" href="frames.html">See all frames →</a>';
+  document.getElementById('row-new').innerHTML = nw.map(cardHTML).join('') + '<a class="sw-more" href="frames.html?sort=newest">See all new →</a>';
+  // number of frames you can try on = frames with a 3D model
+  document.getElementById('hx-n').textContent = frames.filter(function (p) { return Object.keys(p.photos || {}).some(function (c) { return p.photos[c].model3d; }); }).length;
+  // "At 0 shops" → "Ask a shop"
+  document.querySelectorAll('.card-shops').forEach(function (el) { if (/At 0 shops/.test(el.textContent)) { el.lastChild.textContent = 'Ask a shop'; el.classList.add('ask'); } });
+  document.querySelectorAll('.sw-btn').forEach(function (b) { b.onclick = function () {
+    var r = document.getElementById(b.dataset.row); r.scrollBy({ left: +b.dataset.go * r.clientWidth * 0.8, behavior: 'smooth' }); }; });
+})();
+</script>
+</body>
+</html>
