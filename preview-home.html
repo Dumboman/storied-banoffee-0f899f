@@ -30,6 +30,39 @@
   .shape-tiles .category { height: 180px; padding: 14px; } .shape-tiles .sh-name { font-size: 26px; } .shape-tiles .category .arrow { width: 34px; height: 34px; }
   .sw-row { grid-auto-columns: 66%; gap: 14px; } .sw-nav { display: none; }
 }
+.hx-phone { justify-self: center; width: 300px; background: #111; border-radius: 38px 38px 0 0; padding: 12px 12px 0; box-shadow: 0 20px 60px rgba(11,42,91,.35); }
+.hx-screen { position: relative; border-radius: 28px 28px 0 0; overflow: hidden; height: 360px; }
+.hx-screen img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; display: block; }
+.hx-tag { position: absolute; top: 12px; left: 12px; background: rgba(255,255,255,.92); border-radius: 20px; padding: 5px 12px; font-size: 12px; font-weight: 700; color: #0b2a5b; }
+.hx-fit { position: absolute; bottom: 14px; left: 12px; right: 12px; background: #e9f7ee; border: 1px solid #9bd3ae; color: #146c3a; border-radius: 12px; padding: 9px 12px; font-size: 13px; }
+.hx-cam { background: radial-gradient(circle at 50% 35%, #5c7593, #1c2a3d); }
+.hx-sil { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hx-screen .hx-frame { position: absolute; left: 50%; top: 36%; width: 62%; height: auto; object-fit: contain; transform: translate(-50%, -50%); filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)); opacity: 0; animation: hxFrame 7s infinite; }
+.hx-count { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.hx-count span { grid-area: 1 / 1; font: 900 110px/1 "Anton", Impact, sans-serif; color: #fff; text-shadow: 0 4px 20px rgba(0,0,0,.4); opacity: 0; }
+.hx-count span:nth-child(1) { animation: hxNum 7s infinite 0s; }
+.hx-count span:nth-child(2) { animation: hxNum 7s infinite .9s; }
+.hx-count span:nth-child(3) { animation: hxNum 7s infinite 1.8s; }
+.hx-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: hxFlash 7s infinite; }
+.hx-cam .hx-tag, .hx-cam .hx-fit { opacity: 0; animation: hxShow 7s infinite; }
+@keyframes hxNum { 0% { opacity: 0; transform: scale(1.4); } 3% { opacity: 1; transform: scale(1); } 11% { opacity: 1; } 13%, 100% { opacity: 0; } }
+@keyframes hxFlash { 0%, 38% { opacity: 0; } 39% { opacity: .9; } 46%, 100% { opacity: 0; } }
+@keyframes hxFrame { 0%, 40% { opacity: 0; transform: translate(-50%, -80%); } 48% { opacity: 1; transform: translate(-50%, -50%); } 92% { opacity: 1; transform: translate(-50%, -50%); } 97%, 100% { opacity: 0; transform: translate(-50%, -50%); } }
+@keyframes hxShow { 0%, 50% { opacity: 0; } 55%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hx-count, .hx-flash { display: none; } .hx-frame, .hx-cam .hx-tag, .hx-cam .hx-fit { animation: none; opacity: 1; } }
+.card-shops.ask { color: #d7261e; }
+
+.hw { background: linear-gradient(180deg, #6DBBEA, #CFEAF9); padding: 64px 0 0; overflow: hidden; }
+.hw-in { display: grid; grid-template-columns: 1fr 1.2fr; gap: 56px; align-items: end; }
+.hw .hx-phone { box-shadow: 0 20px 50px rgba(11,42,91,.3); }
+.hw-steps { padding-bottom: 64px; color: #fff; }
+.hw-title { font-family: var(--font-display); font-weight: 400; font-size: clamp(36px, 4.4vw, 56px); line-height: 1; margin: 0 0 28px; color: #fff; }
+.hw-steps ol { list-style: none; margin: 0 0 30px; padding: 0; display: grid; gap: 18px; }
+.hw-steps li { display: flex; gap: 18px; align-items: center; }
+.hw-steps li b { font-family: var(--font-display); font-weight: 400; font-size: 64px; line-height: .9; color: #fff; width: 48px; text-align: center; }
+.hw-steps li span { display: block; font-family: var(--font-display); font-size: 26px; letter-spacing: .5px; color: #0b2a5b; }
+.hw-steps li small { font-size: 15px; color: #0b2a5b; opacity: .8; }
+@media (max-width: 800px) { .hw-in { grid-template-columns: 1fr; gap: 28px; } .hw-steps { order: -1; padding-bottom: 0; } .hw { padding-top: 44px; } .hw .hx-phone { width: 250px; } .hw .hx-screen { height: 300px; } .hw-steps li b { font-size: 48px; } .hw-steps li span { font-size: 21px; } }
 </style>
 </head>
 <body data-page="home">
@@ -79,6 +112,35 @@
             <a href="fit.html" class="btn btn-red">Try On Now ↗</a>
             <a href="frames.html" class="btn btn-white">Browse Frames</a>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= HOW IT WORKS ================= -->
+    <section class="hw">
+      <div class="container hw-in">
+        <div class="hx-phone">
+          <div class="hx-screen hx-cam">
+            <svg class="hx-sil" viewBox="0 0 280 360" aria-hidden="true">
+              <path d="M140 52c-46 0-74 34-74 84 0 30 8 56 22 76 14 20 32 32 52 32s38-12 52-32c14-20 22-46 22-76 0-50-28-84-74-84z" fill="#3b4c63"/>
+              <path d="M20 360c6-62 52-96 120-96s114 34 120 96z" fill="#3b4c63"/>
+              <ellipse cx="140" cy="146" rx="82" ry="112" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="10 8" opacity=".85"/>
+            </svg>
+            <img class="hx-frame" src="images/products/M872/black-front.png" alt="">
+            <div class="hx-count"><span>3</span><span>2</span><span>1</span></div>
+            <div class="hx-flash"></div>
+            <div class="hx-tag">Clark Browline · M872</div>
+            <div class="hx-fit">✓ Best fit for you<br><b>52–54 □ 18 – 145</b></div>
+          </div>
+        </div>
+        <div class="hw-steps">
+          <h2 class="hw-title">TRY THEM ON IN 10 SECONDS.</h2>
+          <ol>
+            <li><b>1</b><div><span>MEASURE YOUR FACE</span><small>Just your camera. Nothing is saved.</small></div></li>
+            <li><b>2</b><div><span>SEE WHAT FITS YOU</span><small>Your best fits are marked.</small></div></li>
+            <li><b>3</b><div><span>TRY IT AT A SHOP</span><small>WhatsApp them before you go.</small></div></li>
+          </ol>
+          <a href="fit.html" class="btn btn-red">Try On Now ↗</a>
         </div>
       </div>
     </section>
