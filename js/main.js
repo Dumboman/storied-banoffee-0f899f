@@ -580,6 +580,77 @@ if (page === 'product') {
   }
   if (BEST_FIT_ON) { renderMyFit(); window.addEventListener('myfitchange', renderMyFit); }
 
+  // ---- Size guide: this frame's own numbers, one highlighted per drawing ----
+  var sz = frameSize(product);
+  if (sz && $('size-guide')) {
+    // lens outlines in a 100-wide box, nose side on the right (x = 100); each frame is drawn in its own shape
+    var LENS = {
+      round:     { h: 92, d: 'M50 0 C80 0 100 20 100 46 C100 72 80 92 50 92 C20 92 0 72 0 46 C0 20 20 0 50 0 Z', top: 14, by: 30, bi: 4 },
+      square:    { h: 84, d: 'M14 0 L86 0 Q100 0 100 14 L98 66 Q96 84 78 84 L22 84 Q4 84 2 66 L0 14 Q0 0 14 0 Z', top: 8, by: 14, bi: 0 },
+      rectangle: { h: 70, d: 'M12 0 L88 0 Q100 0 100 12 L98 52 Q96 70 80 70 L20 70 Q4 70 2 52 L0 12 Q0 0 12 0 Z', top: 8, by: 12, bi: 0 },
+      aviator:   { h: 90, d: 'M10 2 L90 0 Q100 0 100 12 Q100 44 86 68 Q72 90 48 90 Q16 90 4 60 Q0 40 0 16 Q0 3 10 2 Z', top: 8, by: 12, bi: 0 },
+      'cat-eye': { h: 80, d: 'M0 0 Q34 12 74 10 Q100 8 100 24 L97 56 Q92 80 62 80 L32 80 Q6 80 4 52 Q2 24 0 0 Z', top: 14, by: 24, bi: 0 }
+    };
+    var L = LENS[product.shape] || LENS.square, rim = product.rim || 'full', uid = 0;
+    var COL = '#14213d';
+    // one lens: x/y = top-left corner, k = scale, flip = right-hand lens
+    function lens(x, y, k, flip) {
+      var t = 'translate(' + (flip ? x + 100 * k : x) + ' ' + y + ') scale(' + (flip ? -k : k) + ' ' + k + ')', id = 'sgc' + (++uid) + product.id;
+      var thin = '<path d="' + L.d + '" fill="none" stroke="' + COL + '" stroke-width="1.3" vector-effect="non-scaling-stroke" stroke-opacity=".75"/>';
+      var thick = '<path d="' + L.d + '" fill="none" stroke="' + COL + '" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
+      if (rim === 'full') return '<g transform="' + t + '">' + thick + '</g>';
+      if (rim === 'half') return '<g transform="' + t + '"><clipPath id="' + id + '"><rect x="-10" y="-10" width="120" height="' + (L.h * 0.42 + 10) + '"/></clipPath>' +
+        thin + '<g clip-path="url(#' + id + ')"><path d="' + L.d + '" fill="none" stroke="' + COL + '" stroke-width="5" vector-effect="non-scaling-stroke"/></g></g>';
+      return '<g transform="' + t + '">' + thin + '</g>';   // rimless
+    }
+    var A = '<defs><marker id="sgA' + product.id + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d7261e"/></marker></defs>';
+    var ARROW = 'stroke="#d7261e" stroke-width="3.5" fill="none" marker-start="url(#sgA' + product.id + ')" marker-end="url(#sgA' + product.id + ')"';
+    var LINE = 'stroke="' + COL + '" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round"';
+    var k = 1.15, ly = (140 - L.h * k) / 2 + 4, topY = ly + L.top * k * 0.4;
+    var bridgeArc = function (x1, x2, y) { return '<path d="M' + x1 + ' ' + y + ' Q' + (x1 + x2) / 2 + ' ' + (y - 12) + ' ' + x2 + ' ' + y + '" ' + LINE + '/>'; };
+    // Lens width: left lens + bridge + part of the right lens
+    var lx = 14, lw = 100 * k;
+    var bi = L.bi * k, byy = L.by * k;
+    var drawLens = '<svg viewBox="0 0 240 140" aria-hidden="true">' + A + lens(lx, ly, k) + bridgeArc(lx + lw - bi, lx + lw + 40 + bi, ly + byy) + lens(lx + lw + 40, ly, k, true) +
+      '<line x1="' + (lx + 12) + '" y1="' + (ly + L.h * k / 2) + '" x2="' + (lx + lw - 12) + '" y2="' + (ly + L.h * k / 2) + '" ' + ARROW + '/></svg>';
+    // Bridge width: the two inner halves and the bridge
+    var gx1 = 96, gx2 = 144;
+    var drawBridge = '<svg viewBox="0 0 240 140" aria-hidden="true">' + A + lens(gx1 - lw, ly + 6, k) + lens(gx2, ly + 6, k, true) + bridgeArc(gx1 - bi, gx2 + bi, ly + 6 + byy) +
+      '<line x1="' + (gx1 + 4) + '" y1="' + Math.min(topY - 14, ly + byy - 8) + '" x2="' + (gx2 - 4) + '" y2="' + Math.min(topY - 14, ly + byy - 8) + '" ' + ARROW + '/></svg>';
+    var drawArm = '<svg viewBox="0 0 240 140" aria-hidden="true">' + A +
+      '<path d="M14 34 L26 30 L30 104 L18 110 Z" ' + LINE + '/>' +
+      '<path d="M28 44 L186 52 Q196 53 202 62 L226 112 L218 116 L194 70 Q190 64 182 64 L29 58" ' + LINE + '/>' +
+      '<line x1="34" y1="24" x2="200" y2="30" ' + ARROW + '/></svg>';
+    var nums = function (k) {
+      return '<p class="sg-nums">' + [['lens', sz.lens], ['box', '□'], ['bridge', sz.bridge], ['dash', '–'], ['temple', sz.temple]].map(function (q) {
+        return q[0] === 'box' || q[0] === 'dash' ? '<span class="sg-sep">' + q[1] + '</span>' : '<span' + (q[0] === k ? ' class="on"' : '') + '>' + q[1] + '</span>';
+      }).join('') + '</p>';
+    };
+    var card = function (title, svg, k, note) { return '<div class="sg-card"><h4>' + title + '</h4>' + svg + nums(k) + '<small>' + note + '</small></div>'; };
+    $('size-guide').innerHTML =
+      '<summary>Size guide</summary>' +
+      '<div class="sg-intro"><p>The size is printed on the inside of either arm of the frame.</p><span class="sg-arm">' + sz.lens + '□' + sz.bridge + '-' + sz.temple + '</span></div>' +
+      '<div class="sg-grid">' +
+        card('Lens width', drawLens, 'lens', 'How wide each lens is, in mm.') +
+        card('Bridge width', drawBridge, 'bridge', 'The gap over your nose.') +
+        card('Arm length', drawArm, 'temple', 'From the hinge to the tip of the arm.') +
+        '<div class="sg-card sg-you" id="sg-you"></div>' +
+      '</div>';
+    var renderSgYou = function () {
+      var f = myFit(), r = fitFor(product), box = $('sg-you');
+      if (!f || !r) {
+        box.innerHTML = '<h4>Your size</h4><p>Not sure which size fits you?</p>' +
+          '<a class="btn btn-navy" href="fit.html?measure=1&back=' + (isSun ? 'sunglasses' : 'frames') + '.html">Measure my face</a>' +
+          '<small>Or check the arm of glasses you already like.</small>';
+        return;
+      }
+      box.innerHTML = '<h4>Your size</h4><p class="sg-yours">' + sizeFor(f.face, f.bridge, f.lensC).text + '</p>' +
+        '<p class="sg-verdict"><span class="fit-dot ' + r.cls + '"></span>' + (r.cls === 'good' ? 'This frame is one of your best fits' : r.label + ' for you') + '</p>' +
+        '<small><a href="fit.html?measure=1&back=' + (isSun ? 'sunglasses' : 'frames') + '.html">Measure again</a></small>';
+    };
+    renderSgYou(); window.addEventListener('myfitchange', renderSgYou);
+  }
+
   // colour swatches (same in page + AR pop-up)
   var swatches = product.colours.map(function (c, i) {
     return '<button class="swatch' + (i === 0 ? ' active' : '') + '" type="button" data-name="' + c + '" aria-label="' + c + '">' +
@@ -652,7 +723,7 @@ if (page === 'product') {
   // ---- Try-on pop-up (the face scanner only loads when it is opened) ----
   var modal = $('ar-modal');
   var tryonLoaded = null;
-  var TRYON_V = '20261223j';   // change this after updating the try-on files, so browsers fetch the new copy
+  var TRYON_V = '20261224a';   // change this after updating the try-on files, so browsers fetch the new copy
   function loadScript(src) {
     return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
   }
