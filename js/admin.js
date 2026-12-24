@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var VERSION = 'admin v5 · shops & WhatsApp';
+  var VERSION = 'admin v6 · shops linked to frames';
   var KEY = 'philliz-admin';
   var cfg = load();
   var data = null;          // { SHOPS, COLOURS, PRODUCTS } from GitHub
@@ -289,7 +289,19 @@
         '<label class="adm-field">WhatsApp number<input data-i="' + i + '" data-k="whatsapp" value="' + esc(sh.whatsapp) + '" placeholder="e.g. 9123 4567">' +
           '<small><a class="wa-test" data-test="' + i + '" href="#" target="_blank" rel="noopener">Test: open WhatsApp to this number</a></small></label>' +
         f('maps', 'Google Maps link', 'https://maps.app.goo.gl/…') +
-      '</div></div>';
+      '</div>' + shopFramesHTML(sh, i) + '</div>';
+  }
+  // which frames this shop carries — the same ticks as "Shops" when editing a frame
+  function shopFramesHTML(sh, i) {
+    var group = function (type, title) {
+      var list = data.PRODUCTS.filter(function (p) { return p.type === type; }); if (!list.length) return '';
+      return '<div class="sf-group"><span>' + title + '</span>' + list.map(function (p) {
+        return '<label><input type="checkbox" data-fi="' + i + '" value="' + esc(p.id) + '"' + (sh._frames.indexOf(p.id) > -1 ? ' checked' : '') + '> <b>' + esc(p.id) + '</b> ' + esc(p.name) + '</label>';
+      }).join('') + '</div>';
+    };
+    return '<div class="shop-frames"><div class="adm-row"><b>Frames at this shop <span class="shop-id">(' + sh._frames.length + ' ticked)</span></b>' +
+      '<span><button type="button" class="link-btn sf-btn" data-all="' + i + '">Tick all</button> · <button type="button" class="link-btn sf-btn" data-none="' + i + '">Clear</button></span></div>' +
+      group('frame', 'Frames') + group('sunglasses', 'Sunglasses') + '</div>';
   }
   function renderShopsEditor() {
     $('shop-rows').innerHTML = shopDraft.map(shopRowHTML).join('');
@@ -301,6 +313,7 @@
   }
   $('open-shops').onclick = function () {
     shopDraft = JSON.parse(JSON.stringify(data.SHOPS || []));
+    shopDraft.forEach(function (sh) { sh._frames = data.PRODUCTS.filter(function (p) { return (p.shops || []).indexOf(sh.id) > -1; }).map(function (p) { return p.id; }); });
     $('wa-msg').value = (data.SETTINGS && data.SETTINGS.waMessage) || WA_DEFAULT;
     show('list', false); show('shops', true); renderShopsEditor(); msg('');
   };
@@ -310,7 +323,15 @@
     var t = e.target, i = t.dataset.i; if (i == null) return;
     shopDraft[+i][t.dataset.k] = t.value; if (t.dataset.k === 'name' && +i === 0) updateWAPreview();
   });
-  $('shop-rows').addEventListener('change', function (e) { var t = e.target; if (t.tagName === 'SELECT') shopDraft[+t.dataset.i][t.dataset.k] = t.value; });
+  $('shop-rows').addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.tagName === 'SELECT') shopDraft[+t.dataset.i][t.dataset.k] = t.value;
+    if (t.dataset.fi != null) {
+      var fr = shopDraft[+t.dataset.fi]._frames, at = fr.indexOf(t.value);
+      if (t.checked && at < 0) fr.push(t.value); if (!t.checked && at > -1) fr.splice(at, 1);
+      var c = t.closest('.shop-frames').querySelector('.shop-id'); if (c) c.textContent = '(' + fr.length + ' ticked)';
+    }
+  });
   $('shop-rows').addEventListener('click', function (e) {
     var t = e.target;
     if (t.dataset.test != null) {
@@ -319,24 +340,27 @@
       t.href = 'https://wa.me/' + n;
     }
     if (t.dataset.del != null) { shopDraft.splice(+t.dataset.del, 1); renderShopsEditor(); }
+    if (t.dataset.all != null) { shopDraft[+t.dataset.all]._frames = data.PRODUCTS.map(function (p) { return p.id; }); renderShopsEditor(); }
+    if (t.dataset.none != null) { shopDraft[+t.dataset.none]._frames = []; renderShopsEditor(); }
   });
   $('shop-add').onclick = function () {
     var max = shopDraft.concat(data.SHOPS || []).reduce(function (m, sh) { var n = +String(sh.id).replace(/\D/g, ''); return n > m ? n : m; }, 0);
-    shopDraft.push({ id: 'shop' + (max + 1), name: '', area: 'central', address: '', hours: '', phone: '', whatsapp: '', maps: '' });
+    shopDraft.push({ id: 'shop' + (max + 1), name: '', area: 'central', address: '', hours: '', phone: '', whatsapp: '', maps: '', _frames: [] });
     renderShopsEditor();
     var rows = document.querySelectorAll('.shop-row'); rows[rows.length - 1].scrollIntoView({ block: 'center' });
   };
   $('shops-save').onclick = function () {
     var bad = shopDraft.filter(function (sh) { return !String(sh.name).trim(); });
     if (bad.length) { msg('Every shop needs a name.', 'err'); return; }
-    var shops = shopDraft.map(function (sh) { var o = Object.assign({}, sh); if (o.whatsapp && !/X/.test(o.whatsapp)) o.whatsapp = waNumber(o.whatsapp); return o; });
-    var ids = shops.map(function (sh) { return sh.id; });
-    // frames that listed a removed shop no longer do
-    var products = data.PRODUCTS.map(function (p) { return p.shops ? Object.assign({}, p, { shops: p.shops.filter(function (id) { return ids.indexOf(id) > -1; }) }) : p; });
+    var shops = shopDraft.map(function (sh) { var o = Object.assign({}, sh); delete o._frames; if (o.whatsapp && !/X/.test(o.whatsapp)) o.whatsapp = waNumber(o.whatsapp); return o; });
+    // each frame's "Shops" = the shops that ticked it (removed shops drop off by themselves)
+    var products = data.PRODUCTS.map(function (p) {
+      return Object.assign({}, p, { shops: shopDraft.filter(function (sh) { return sh._frames.indexOf(p.id) > -1; }).map(function (sh) { return sh.id; }) });
+    });
     var next = { SHOPS: shops, COLOURS: data.COLOURS, PRODUCTS: products, SETTINGS: Object.assign({}, data.SETTINGS, { waMessage: $('wa-msg').value.trim() || WA_DEFAULT }) };
     var btn = $('shops-save'); btn.disabled = true; msg('Saving…');
     commit('Update shops and WhatsApp message', [{ path: 'js/data.js', blob: new Blob([writeDataJS(next)], { type: 'text/javascript' }) }], [], function () {})
-      .then(function () { data = next; btn.disabled = false; shopDraft = JSON.parse(JSON.stringify(shops)); renderShopsEditor(); msg('Shops and message saved. The website updates in about a minute.', 'ok'); })
+      .then(function () { data = next; btn.disabled = false; renderShopsEditor(); msg('Shops and message saved. The website updates in about a minute.', 'ok'); })
       .catch(function (e) { btn.disabled = false; msg(errText(e), 'err'); });
   };
 
