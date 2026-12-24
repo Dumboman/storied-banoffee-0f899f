@@ -1024,3 +1024,8 @@ body.no-scroll { overflow: hidden; }
 @media (min-width: 1001px) {
   .product-media { position: sticky; top: 24px; align-self: start; }
 }
+
+/* Sunglasses archived: hide every link to them unless the admin turns them back on */
+html:not(.sun-on) a[href^="sunglasses.html"], html:not(.sun-on) li:has(> a[href^="sunglasses.html"]) { display: none !important; }
+html:not(.sun-on) .categories { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 760px) { html:not(.sun-on) .categories { grid-template-columns: 1fr; } }
