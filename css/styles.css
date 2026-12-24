@@ -338,9 +338,15 @@ button { font: inherit; cursor: pointer; }
 @media (max-width: 700px) {
   .header-left { gap: 20px; }
   .main-nav { gap: 18px; }
-  .hero { height: 640px; }
-  .hero-model, .hero-model.placeholder { display: none; }
-  .hero-text { bottom: 60px; right: 24px; }
+  /* phone hero: title, text and buttons, then the model standing at the bottom over the clouds */
+  .hero { height: auto; background-position: center 30%; background-size: auto 100%; }
+  .hero .container { display: flex; flex-direction: column; padding-top: 28px; }
+  .hero-label, .hero-title { position: static; }
+  .hero-title { margin: 8px 0 18px; font-size: clamp(52px, 15vw, 80px); white-space: normal; }
+  .hero-text { position: static; max-width: none; gap: 16px; order: 2; }
+  .hero-text p { font-size: 21px; }
+  .hero-model { display: block; position: relative; order: 3; left: auto; right: auto; transform: none; width: 100%; max-width: 360px; height: auto; margin: 18px auto 0; }
+  .hero-model.placeholder { display: none; }
   .categories, .products, .shop-list { grid-template-columns: 1fr; }
   .section-title { font-size: 36px; }
   .band h2 { font-size: 40px; }
@@ -1056,7 +1062,11 @@ html:not(.sun-on) .categories { grid-template-columns: repeat(2, 1fr); }
 @keyframes hxFlash { 0%, 38% { opacity: 0; } 39% { opacity: .9; } 46%, 100% { opacity: 0; } }
 @keyframes hxFrame { 0%, 40% { opacity: 0; transform: translate(-50%, -80%); } 48%, 92% { opacity: 1; transform: translate(-50%, -50%); } 97%, 100% { opacity: 0; transform: translate(-50%, -50%); } }
 @keyframes hxShow { 0%, 50% { opacity: 0; } 55%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .hx-count, .hx-flash { display: none; } .hx-screen .hx-frame, .hx-fit { animation: none; opacity: 1; } }
+.hx-scan { opacity: 0; animation: hxScanShow 7s infinite; }
+.hx-line { opacity: 0; animation: hxLine 7s infinite; }
+@keyframes hxLine { 0%, 40% { opacity: 0; transform: translateY(40px); } 42% { opacity: 1; transform: translateY(40px); } 52% { opacity: 1; transform: translateY(270px); } 54%, 100% { opacity: 0; transform: translateY(270px); } }
+@keyframes hxScanShow { 0%, 46% { opacity: 0; } 54%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hx-count, .hx-flash, .hx-line { display: none; } .hx-scan, .hx-fit { animation: none; opacity: 1; } }
 
 /* ---------- Home: Popular | New swipe row ---------- */
 .sw-tabs { display: flex; gap: 28px; }
