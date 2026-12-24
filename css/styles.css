@@ -986,3 +986,29 @@ body.no-scroll { overflow: hidden; }
 .myfit-hero .myfit-shape { margin: 0; }
 .myfit-hero .myfit-links { gap: 18px; }
 @media (max-width: 600px) { .myfit-hero .sz { font-size: 26px; } }
+
+/* Size guide on the product page */
+.size-guide { border-top: 1px solid var(--line); padding-top: 14px; }
+.size-guide > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 18px; color: var(--navy); }
+.size-guide > summary::-webkit-details-marker { display: none; }
+.size-guide > summary::after { content: ""; width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin-right: 4px; transition: transform .2s; }
+.size-guide[open] > summary::after { transform: rotate(-135deg); }
+.sg-intro { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 12px 0 14px; font-size: 14px; color: var(--slate); }
+.sg-intro p { margin: 0; }
+.sg-arm { flex: none; padding: 5px 10px; background: #2b2b2b; color: #d9d9d9; font-size: 13px; letter-spacing: 1px; border-radius: 3px; font-family: ui-monospace, Menlo, monospace; }
+.sg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sg-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 12px 12px; background: #f4f6f8; text-align: center; }
+.sg-card h4 { margin: 0; font-size: 15px; color: var(--navy); }
+.sg-card svg { width: 100%; max-width: 220px; height: auto; }
+.sg-card small { font-size: 12px; color: var(--slate); }
+.sg-nums { margin: 0; font-size: 20px; color: #9aa3ad; letter-spacing: .5px; }
+.sg-nums .on { color: #d7261e; font-weight: 700; }
+.sg-sep { margin: 0 4px; font-size: 16px; }
+.sg-you { justify-content: center; gap: 10px; }
+.sg-you p { margin: 0; font-size: 14px; color: var(--navy); }
+.sg-you .btn { padding: 10px 18px; }
+.sg-yours { font-family: var(--font-display); font-size: 22px !important; letter-spacing: .5px; }
+.sg-verdict { display: flex; align-items: center; gap: 6px; justify-content: center; }
+@media (max-width: 420px) { .sg-nums { font-size: 17px; } }
+.sg-you small a { color: var(--sky); text-decoration: underline; }
+.sg-verdict .fit-dot { flex: none; }
