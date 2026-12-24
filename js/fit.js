@@ -24,6 +24,9 @@ function sizeOf(p) {
   return m ? { lens: +m[1], bridge: +m[2], temple: +m[3] } : { lens: 52, bridge: 18, temple: 145 };
 }
 function frontMm(f) { return 2 * f.lens + f.bridge + END_PIECES; }
+// how wide this head is compared with the standard one (from the 3D tracker), smoothed on the live camera
+var headKs = 1;
+function headK(p) { var k = p && p.headK || 1; headKs = st.live ? headKs * 0.9 + k * 0.1 : k; return headKs; }
 
 var fitProduct = PRODUCTS.find(function (p) { return p.id === params.get('id'); }) ||
               PRODUCTS.find(function (p) { return p.id === 'KN6085'; }) || PRODUCTS[0];
@@ -309,8 +312,9 @@ function render() {
   var eye = dist(p.eyeL, p.eyeR) / Math.max(.72, squeeze), pxmm = eye / clampPd();
   var ang = Math.atan2(p.eyeR.y - p.eyeL.y, p.eyeR.x - p.eyeL.x), w = frontMm(f) * pxmm;
   if (use3D()) {
-    var gl = t3.render(st.mat, st.w, st.h, { pdMm: clampPd(), frontMm: frontMm(f), lift: parseFloat($('lift').value) / 100, live: !!st.live });
-    ctx.drawImage(gl, 0, 0, st.w, st.h);
+    var gl = t3.render(st.mat, st.w, st.h, { pdMm: clampPd(), frontMm: frontMm(f), lift: parseFloat($('lift').value) / 100, live: !!st.live, headK: headK(p) });
+    if (t3.compose) t3.compose(ctx, gl, st.w, st.h, dist(p.eyeL, p.eyeR));   // shadow, lens shine, camera-like softness
+    else ctx.drawImage(gl, 0, 0, st.w, st.h);
   } else if (im.complete && im.naturalWidth) {
     var h = w * im.naturalHeight / im.naturalWidth, lift = -parseFloat($('lift').value) / 100 * eye;
     drawArms(p, mid, ang, squeeze, w, h, lift, eye, sa, sb);   // arms go behind the frame front
@@ -523,7 +527,7 @@ function autoSave() {
 var t3 = null, t3Try = null;
 function load3D() {
   if (t3Try) return t3Try;
-  t3Try = import(new URL('js/tryon3d.js?v=20261224d', document.baseURI).href)
+  t3Try = import(new URL('js/tryon3d.js?v=20261224e', document.baseURI).href)
     .then(function (m) { return m.init().then(function () { t3 = m; frame3D(); return m; }); })
     .catch(function (e) { if (window.console) console.warn('3D try-on not available:', e); t3 = null; return null; });
   return t3Try;

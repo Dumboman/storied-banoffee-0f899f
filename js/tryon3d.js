@@ -72,6 +72,14 @@ export async function detect(src, live) {
     // Scale every reading to what it would be at 35 cm (fitted on a 3D head at 22–65 cm: steady to about ±4 mm).
     const g = (D) => (D - 15.66) / Math.sqrt(D * D - 18.5 * 18.5);
     p.dist = -p.mat[14];                                   // cm from the camera (for an average-size head)
+    // how much wider (or narrower) this head is than the standard one, measured in the picture
+    const tanHh = Math.tan(31.5 * Math.PI / 180), aspc = W / H, Mm = p.mat;
+    const proj = (i) => { const x = CANON_V[i * 3], y = CANON_V[i * 3 + 1], z = CANON_V[i * 3 + 2];
+      const cx = Mm[0] * x + Mm[4] * y + Mm[8] * z + Mm[12], cy = Mm[1] * x + Mm[5] * y + Mm[9] * z + Mm[13], cz = Mm[2] * x + Mm[6] * y + Mm[10] * z + Mm[14];
+      return { x: (cx / -cz / (tanHh * aspc) + 1) / 2 * W, y: (1 - cy / -cz / tanHh) / 2 * H }; };
+    const a1 = proj(127), b1 = proj(356);
+    const canonPx = Math.hypot(a1.x - b1.x, a1.y - b1.y), realPx = Math.hypot(L[127].x * W - L[356].x * W, L[127].y * H - L[356].y * H);
+    p.headK = canonPx > 1 ? Math.max(0.9, Math.min(1.25, realPx / canonPx)) : 1;
     const D = Math.max(22, Math.min(90, p.dist));
     p.wr = Math.hypot(p.jawL.x - p.jawR.x, p.jawL.y - p.jawR.y) / Math.hypot(p.eyeL.x - p.eyeR.x, p.eyeL.y - p.eyeR.y) * g(35) / g(D);
   }
@@ -79,7 +87,7 @@ export async function detect(src, live) {
 }
 
 // ---------- drawing ----------
-let renderer, scene, camera, face, holder, frameObj = null, frameMeta = null, occl = [];
+let renderer, scene, camera, face, head, holder, frameObj = null, frameMeta = null, occl = [], lensCanvas = null, lensReady = false;
 function setupGL() {
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
@@ -104,7 +112,13 @@ function setupGL() {
   const earL = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), hide), earR = earL.clone();
   earL.scale.set(1.1, 3.4, 2.4); earL.position.set(-8.3, 0.4, -3.4); earR.scale.copy(earL.scale); earR.position.set(8.3, 0.4, -3.4);
   earL.renderOrder = earR.renderOrder = -1;
-  face.add(faceMesh, skull, earL, earR); occl = [faceMesh, skull, earL, earR];
+  // everything further back than just behind the ears is hidden (arm tips would otherwise poke out beside the head)
+  const back = new THREE.Mesh(new THREE.BoxGeometry(40, 40, 30), hide); back.position.set(0, 0, EAR.z - 0.4 - 15); back.renderOrder = -1;
+  // the head shapes sit in their own group, widened to each person's head (see render)
+  head = new THREE.Group(); face.add(head);
+  head.add(faceMesh, skull, earL, earR, back); occl = [faceMesh, skull, earL, earR, back];
+  occl.forEach((o) => o.layers.enable(1));
+  lensCanvas = document.createElement('canvas');
   holder = new THREE.Group(); face.add(holder);
 }
 
@@ -129,12 +143,28 @@ function bake(root) {
       g.setAttribute(name, new THREE.BufferAttribute(f, 3));
     }
     g.applyMatrix4(m.matrixWorld);
-    const mesh = new THREE.Mesh(g, m.material); mesh.renderOrder = 1;
-    const mats = Array.isArray(m.material) ? m.material : [m.material];
-    mats.forEach((mt) => { if (mt.transparent) mt.depthWrite = false; });
+    const mats = (Array.isArray(m.material) ? m.material : [m.material]).map(tune);
+    const mesh = new THREE.Mesh(g, Array.isArray(m.material) ? mats : mats[0]); mesh.renderOrder = 1;
+    if (mats.some((mt) => mt.userData.lens)) mesh.layers.set(1);   // lenses: their own pass
     out.add(mesh);
   }
   return out;
+}
+
+// Real-looking materials.
+// Lenses: only their reflections are drawn, added on top of the picture (like light bouncing off glass).
+// Frame: a little glossier and less "all metal", so dark acetate and silver parts both read as real material.
+// (drawn in their own pass on black, then added as light — see render/compose)
+const LENS = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x050505, roughness: 0.05, metalness: 0, envMapIntensity: 2.4, side: THREE.DoubleSide });
+LENS.userData.lens = true;
+function tune(mt) {
+  if (/(^|_)lens$/i.test(mt.name || '') || (mt.transparent && mt.opacity < 0.3 && !/pad|print/i.test(mt.name || ''))) return LENS;
+  if (mt.userData.tuned) return mt;
+  mt.userData.tuned = true;
+  if (mt.transparent) mt.depthWrite = false;
+  mt.envMapIntensity = 1.6;
+  if (mt.roughnessMap || mt.metalnessMap) { mt.roughness = Math.min(mt.roughness, 0.6); mt.metalness = Math.min(mt.metalness, 0.55); }
+  return mt;
 }
 
 let wantUrl = null;
@@ -163,19 +193,29 @@ export async function setFrame(url) {
 }
 export function hasFrame() { return !!frameObj; }
 
-// Arms on the model point straight back; real arms spread out to clear the head.
-function spreadArms(scale) {
-  const m = frameMeta, hingeZ = m.zFront - m.W * 0.1, hw = m.W / 2;
+// Arms on the model point straight back; real arms spread out over the temples to the ears (about 1 cm clear of the ear point).
+function spreadArms(scale, headK) {
+  const m = frameMeta, hingeZ = m.zFront - m.W * 0.1, hw = m.W / 2, earX = EAR.x * (headK || 1);
   // in face units: hinge half-width and how far back the ear is
   const hingeX = hw * scale, hingeZc = FRONT_Z - (m.zFront - hingeZ) * scale;
-  const spread = Math.max(0, (EAR.x + 0.55 - hingeX) / Math.max(1, hingeZc - EAR.z));
-  const key = spread.toFixed(4); if (key === m.splayKey) return; m.splayKey = key;
+  const spread = Math.max(0, (earX + 1.1 - hingeX) / Math.max(1, hingeZc - EAR.z));
+  // the model's own arm slope (straight part only); real arms run nearly level back to the top of the ear
+  if (m.armSlope === undefined) {
+    let n = 0, sz = 0, sy = 0, szz = 0, szy = 0;
+    for (const [, o] of m.orig) for (let i = 0; i < o.length / 3; i++) {
+      const x = o[i * 3], y = o[i * 3 + 1], z = o[i * 3 + 2], back = hingeZ - z;
+      if (Math.abs(x - m.cx) > hw * 0.55 && back > m.W * 0.05 && back < m.W * 0.45) { n++; sz += back; sy += y; szz += back * back; szy += back * y; }
+    }
+    m.armSlope = n > 20 ? (n * szy - sz * sy) / Math.max(1e-9, n * szz - sz * sz) : 0;
+  }
+  const want = -0.35 / Math.max(1, hingeZc - EAR.z), tilt = want - m.armSlope;   // drop ~3.5 mm by the ear
+  const key = spread.toFixed(4) + tilt.toFixed(4); if (key === m.splayKey) return; m.splayKey = key;
   for (const [mesh, o] of m.orig) {
     const pos = mesh.geometry.getAttribute('position'), a = pos.array;
     for (let i = 0; i < pos.count; i++) {
       const x = o[i * 3], z = o[i * 3 + 2], dx = x - m.cx;
       a[i * 3] = x; a[i * 3 + 1] = o[i * 3 + 1]; a[i * 3 + 2] = z;
-      if (z < hingeZ && Math.abs(dx) > hw * 0.55) a[i * 3] = x + Math.sign(dx) * (hingeZ - z) * spread;
+      if (z < hingeZ && Math.abs(dx) > hw * 0.55) { a[i * 3] = x + Math.sign(dx) * (hingeZ - z) * spread; a[i * 3 + 1] += (hingeZ - z) * tilt; }
     }
     pos.needsUpdate = true; mesh.geometry.computeBoundingSphere();
   }
@@ -203,7 +243,8 @@ function smoothMatrix(arr) {
 // Draws the frame for this face. Returns the canvas to lay over the picture.
 // opts: { pdMm, frontMm, lift (fraction of eye distance), live, showHead }
 export function render(mat, w, h, opts) {
-  if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false);
+  const ss = opts.live ? 1 : Math.min(2, 4096 / Math.max(w, h));   // photo: extra detail, shrunk when drawn
+  if (renderer.domElement.width !== Math.round(w * ss) || renderer.domElement.height !== Math.round(h * ss)) renderer.setSize(Math.round(w * ss), Math.round(h * ss), false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
   face.matrix.copy(opts.live ? smoothMatrix(mat) : new THREE.Matrix4().fromArray(mat));
   face.matrixWorldNeedsUpdate = true;
@@ -211,10 +252,61 @@ export function render(mat, w, h, opts) {
     // frame size: the face model is a standard 63 mm PD face, so scale by the shopper's PD
     const scale = (opts.frontMm / 10) * (CANON_PD / (opts.pdMm || 63)) / frameMeta.W;
     holder.scale.setScalar(scale);
-    holder.position.set(0, EYE_Y - 0.35 + (opts.lift || 0) * 6.3, FRONT_Z);
-    spreadArms(scale);
+    holder.position.set(0, EYE_Y - 0.85 + (opts.lift || 0) * 6.3, FRONT_Z);
+    const hk = Math.round((opts.headK || 1) * 50) / 50;   // steps of 2% so the arms are not re-bent every frame
+    head.scale.set(hk, 1, 1);
+
+    spreadArms(scale, hk);
   }
   occl.forEach((o) => { o.material.colorWrite = !!opts.showHead; });
-  renderer.render(scene, camera);
+  // pass 1: lens reflections only, on black (added to the picture as light in compose)
+  lensReady = false;
+  if (frameObj) {
+    let hasLens = false; frameObj.traverse((o) => { if (o.isMesh && o.layers.isEnabled(1)) hasLens = true; });
+    if (hasLens) {
+      renderer.setClearColor(0x000000, 1); camera.layers.set(1); renderer.render(scene, camera);
+      if (lensCanvas.width !== renderer.domElement.width || lensCanvas.height !== renderer.domElement.height) { lensCanvas.width = renderer.domElement.width; lensCanvas.height = renderer.domElement.height; }
+      const lc = lensCanvas.getContext('2d'); lc.clearRect(0, 0, lensCanvas.width, lensCanvas.height); lc.drawImage(renderer.domElement, 0, 0);
+      renderer.setClearColor(0x000000, 0); lensReady = true;
+    }
+  }
+  // pass 2: the frame
+  camera.layers.set(0); renderer.render(scene, camera);
   return renderer.domElement;
+}
+
+// Lays the drawn frame over the picture like a real one:
+// a soft shadow on the face just under the frame, then the frame itself, softened to match the camera.
+// eyePx = distance between the eyes in the picture (sets the shadow size and softness).
+let shadowSmall = null, shadowBig = null, probe = null, probeN = 0, blackLvl = 0.06;
+// how dark the darkest parts of the picture are (a bright webcam photo has no true black)
+function measureBlack(src) {
+  if (!probe) { probe = document.createElement('canvas'); probe.width = probe.height = 32; }
+  const pc = probe.getContext('2d', { willReadFrequently: true }); pc.drawImage(src, 0, 0, 32, 32);
+  const d = pc.getImageData(0, 0, 32, 32).data, L = [];
+  for (let i = 0; i < d.length; i += 4) L.push((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255);
+  L.sort((a, b) => a - b);
+  return L[Math.floor(L.length * 0.03)];
+}
+export function compose(ctx, gl, w, h, eyePx) {
+  const e = eyePx || w / 8;
+  if (probeN++ % 20 === 0) { try { blackLvl = Math.max(0.02, Math.min(0.16, measureBlack(ctx.canvas))); } catch (err) {} }
+  // shadow: shrink → grow again is a cheap blur that works in every browser
+  const k = 10, sw = Math.max(8, Math.round(w / k)), sh = Math.max(8, Math.round(h / k));
+  if (!shadowSmall) { shadowSmall = document.createElement('canvas'); shadowBig = document.createElement('canvas'); }
+  if (shadowSmall.width !== sw || shadowSmall.height !== sh) { shadowSmall.width = sw; shadowSmall.height = sh; }
+  if (shadowBig.width !== w || shadowBig.height !== h) { shadowBig.width = w; shadowBig.height = h; }
+  const s1 = shadowSmall.getContext('2d'), s2 = shadowBig.getContext('2d');
+  s1.globalCompositeOperation = 'source-over'; s1.clearRect(0, 0, sw, sh);
+  s1.drawImage(gl, 0, e * 0.08 / k, sw, sh);               // a little lower than the frame
+  s1.globalCompositeOperation = 'source-in'; s1.fillStyle = '#2a160c'; s1.fillRect(0, 0, sw, sh);
+  s2.clearRect(0, 0, w, h); s2.imageSmoothingQuality = 'high'; s2.drawImage(shadowSmall, 0, 0, w, h);
+  ctx.save(); ctx.globalAlpha = 0.32; ctx.drawImage(shadowBig, 0, 0, w, h); ctx.restore();
+  // the frame: slightly soft and a touch less contrasty, like everything else the camera sees
+  ctx.save();
+  // lift the frame's blacks to the picture's darkest tone; soften to the camera's sharpness
+  if (typeof ctx.filter === 'string') ctx.filter = 'blur(' + Math.max(0.35, e / 300).toFixed(2) + 'px) contrast(' + (1 - 1.6 * blackLvl).toFixed(3) + ') brightness(' + (1 + 0.6 * blackLvl).toFixed(3) + ')';
+  ctx.drawImage(gl, 0, 0, w, h);
+  if (lensReady) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(lensCanvas, 0, 0, w, h); }
+  ctx.restore();
 }
