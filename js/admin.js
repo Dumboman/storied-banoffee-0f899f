@@ -241,7 +241,7 @@
     $('rows').innerHTML = items.map(function (p, i) {
       var sample = /^PZ\d/.test(p.id);
       return '<tr><td><div class="adm-thumb">' + firstPhoto(p) + '</div></td>' +
-        '<td><b>' + esc(p.id) + '</b>' + (sample ? ' <span class="adm-tag sample">SAMPLE</span>' : '') + (p.isNew ? ' <span class="adm-tag">NEW</span>' : '') + '</td>' +
+        '<td><b>' + esc(p.id) + '</b>' + (sample ? ' <span class="adm-tag sample">SAMPLE</span>' : '') + (p.isNew ? ' <span class="adm-tag">NEW</span>' : '') + (p.isPopular ? ' <span class="adm-tag">POPULAR</span>' : '') + '</td>' +
         '<td>' + esc(p.name) + '</td><td class="hide-sm">' + (p.type === 'sunglasses' ? 'Sunglasses' : 'Frame') + '</td>' +
         '<td class="hide-sm">' + esc(p.colours.join(', ')) + '</td><td class="hide-sm">' + p.shops.length + '</td>' +
         '<td style="white-space:nowrap"><button class="adm-link" data-edit="' + i + '" type="button">Edit</button>' +
@@ -427,6 +427,7 @@
     $('f-fits').value = p && p.fits && p.fits.indexOf('[') === -1 ? p.fits : '';
     $('f-price').value = p && p.price && p.price.indexOf('[') === -1 ? p.price : '';
     $('f-new').checked = p ? !!p.isNew : true;
+    $('f-popular').checked = p ? !!p.isPopular : false;
     $('f-shops').innerHTML = data.SHOPS.map(function (sh) {
       return '<label><input type="checkbox" value="' + esc(sh.id) + '"' + (p && p.shops.indexOf(sh.id) !== -1 ? ' checked' : '') + '> ' + esc(sh.name) + '</label>';
     }).join('');
@@ -724,7 +725,7 @@
     p.size = s.lens + '□' + s.bridge + '-' + s.temple; p.fit = s;
     p.fits = $('f-fits').value.trim() || fitsText(s);
     p.price = $('f-price').value.trim() || '[FROM $XX]';
-    p.isNew = $('f-new').checked; p.photo = p.photo || '';
+    p.isNew = $('f-new').checked; p.isPopular = $('f-popular').checked; p.photo = p.photo || '';
     p.shops = Array.prototype.map.call($('f-shops').querySelectorAll('input:checked'), function (c) { return c.value; });
     p.colours = names;
 

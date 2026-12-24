@@ -258,7 +258,7 @@ function cardHTML(p) {
         '<div class="card-title"><a href="' + link + '" class="card-name">' + p.name + '</a><span class="card-code">' + p.id + '</span></div>' +
         '<span class="card-detail">' + detail + '</span>' +
         (frameSize(p) ? '<span class="card-size' + (fitFor(p) && fitFor(p).cls === 'good' ? ' mine' : '') + '" title="lens width □ bridge – arm length">' + sizeText(p) + '</span>' : '') +
-        '<span class="card-shops">' + ICON_PIN + 'At ' + shopCount + '</span>' +
+        (p.shops.length ? '<span class="card-shops">' + ICON_PIN + 'At ' + shopCount + '</span>' : '<span class="card-shops ask">' + ICON_PIN + 'Ask a shop</span>') +
       '</div>' +
     '</article>';
 }
@@ -371,8 +371,23 @@ document.addEventListener('click', function (e) {
 // HOME — "New arrivals" grid
 // =========================================================
 if (page === 'home') {
-  var newOnes = PRODUCTS.filter(function (p) { return p.isNew; }).slice(0, 4);
-  $('new-grid').innerHTML = newOnes.map(cardHTML).join('');
+  var homeFrames = PRODUCTS.filter(function (p) { return p.type === 'frame'; });
+  // Popular = ticked in the admin; if none are ticked yet, the frames in the most shops
+  var popular = homeFrames.filter(function (p) { return p.isPopular; });
+  if (!popular.length) popular = homeFrames.slice().sort(function (a, b) { return b.shops.length - a.shops.length; }).slice(0, 8);
+  var rows = {
+    popular: { list: popular, more: '<a class="sw-more" href="frames.html">ALL FRAMES →</a>' },
+    'new':   { list: homeFrames.filter(function (p) { return p.isNew; }), more: '<a class="sw-more" href="frames.html?sort=newest">ALL NEW →</a>' }
+  };
+  var swRow = $('sw-row');
+  function showTab(t) {
+    swRow.innerHTML = rows[t].list.map(cardHTML).join('') + rows[t].more;
+    swRow.scrollLeft = 0;
+    document.querySelectorAll('.sw-tab').forEach(function (b) { var on = b.dataset.tab === t; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+  }
+  document.querySelectorAll('.sw-tab').forEach(function (b) { b.onclick = function () { showTab(b.dataset.tab); }; });
+  document.querySelectorAll('.sw-btn').forEach(function (b) { b.onclick = function () { swRow.scrollBy({ left: +b.dataset.go * swRow.clientWidth * 0.8, behavior: 'smooth' }); }; });
+  showTab('popular');
 }
 
 
@@ -766,7 +781,7 @@ if (page === 'product') {
   // ---- Try-on pop-up (the face scanner only loads when it is opened) ----
   var modal = $('ar-modal');
   var tryonLoaded = null;
-  var TRYON_V = '20261224f';   // change this after updating the try-on files, so browsers fetch the new copy
+  var TRYON_V = '20261224g';   // change this after updating the try-on files, so browsers fetch the new copy
   function loadScript(src) {
     return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
   }
@@ -953,7 +968,7 @@ var POPULAR = SUN_ON ? ['Round', 'Tortoise', 'Titanium', 'Cat-eye', 'Sunglasses'
       '<span class="search-thumb">' + photoOrDrawing(p, p.colours.indexOf(tag) !== -1 ? tag : p.colours[0]) + '</span>' +
       '<span class="search-info"><b>' + p.name + '</b><small>' + p.id + ' · ' + desc + '</small></span>' +
       '<span class="search-tag">' + tag + '</span>' +
-      '<span class="search-shops">At ' + count + '</span>' +
+      '<span class="search-shops">' + (p.shops.length ? 'At ' + count : 'Ask a shop') + '</span>' +
     '</a>';
   }
 
@@ -1017,3 +1032,4 @@ var POPULAR = SUN_ON ? ['Round', 'Tortoise', 'Titanium', 'Cat-eye', 'Sunglasses'
   window.addEventListener('scroll', setH);
   setH();
 })();
+
