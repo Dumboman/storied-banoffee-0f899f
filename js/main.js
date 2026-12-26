@@ -781,7 +781,7 @@ if (page === 'product') {
   // ---- Try-on pop-up (the face scanner only loads when it is opened) ----
   var modal = $('ar-modal');
   var tryonLoaded = null;
-  var TRYON_V = '20261226a';   // change this after updating the try-on files, so browsers fetch the new copy
+  var TRYON_V = '20261226b';   // change this after updating the try-on files, so browsers fetch the new copy
   function loadScript(src) {
     return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
   }
@@ -1033,3 +1033,38 @@ var POPULAR = SUN_ON ? ['Round', 'Tortoise', 'Titanium', 'Cat-eye', 'Sunglasses'
   setH();
 })();
 
+
+// =========================================================
+// MEASURE POP-UP — "Measure my face" opens over the page instead of leaving it
+// (the measure page loads inside with ?popup=1 and tells this page when it's done)
+// =========================================================
+if (page !== 'fit') {
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="fit.html?measure=1"]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); openMeasure(a.getAttribute('href'));
+  });
+}
+function openMeasure(href) {
+  closeMeasure();
+  var box = document.createElement('div');
+  box.className = 'measure-pop'; box.id = 'measure-pop';
+  box.innerHTML = '<div class="measure-pop-card" role="dialog" aria-modal="true" aria-label="Measure your face">' +
+    '<button type="button" class="measure-pop-x" aria-label="Close">×</button>' +
+    '<iframe src="' + href + (href.indexOf('?') > -1 ? '&' : '?') + 'popup=1" allow="camera" title="Measure your face"></iframe></div>';
+  document.body.appendChild(box); document.body.classList.add('pop-open');
+  box.querySelector('.measure-pop-x').onclick = closeMeasure;
+  box.addEventListener('click', function (e) { if (e.target === box) closeMeasure(); });
+}
+function closeMeasure() {
+  var box = document.getElementById('measure-pop'); if (!box) return;
+  box.remove(); document.body.classList.remove('pop-open');   // removing the frame also turns the camera off
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMeasure(); });
+window.addEventListener('message', function (e) {
+  if (e.origin !== location.origin || !e.data || e.data.philliz !== 'measured') return;
+  closeMeasure();
+  // show the result: on a frames / product page refresh it, elsewhere go to frames sorted by fit
+  if (page === 'frame' || page === 'sunglass' || page === 'sunglasses' || page === 'product') location.reload();
+  else location.href = (e.data.list || 'frames.html') + '?sort=fit';
+});

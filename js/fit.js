@@ -15,6 +15,9 @@ var POOR_MM = 12;      // within 12 mm = a little wide / narrow
 var stage = $('stage'), ctx = stage.getContext('2d');
 // fit.html?measure=1: only measure the face (no frame on it), then send them back to the list
 var MEASURING = document.body.dataset.page === 'fit' && !!params.get('measure');
+// opened as a pop-up over another page (?popup=1): no header/footer, and tell that page when done
+var IN_POPUP = !!params.get('popup') && window.parent !== window;
+if (IN_POPUP) document.body.classList.add('in-popup');
 var st = { source: null, w: 600, h: 720, pts: null, frame: null, live: null, ratio: null };
 
 // ---------- which frame ----------
@@ -472,6 +475,7 @@ function renderMeasure(m, face) {
 function seeFrames() {
   if (!measureState().ok) return;
   saveMyFit(faceMm(), clampPd(), faceShape(), bridgeGuess(), st.scan && st.scan.scans); stopCamera();
+  if (IN_POPUP) { window.parent.postMessage({ philliz: 'measured', list: backList() }, location.origin); return; }
   location.href = backList() + '?sort=fit';
 }
 function onSaveFit() {
@@ -527,7 +531,7 @@ function autoSave() {
 var t3 = null, t3Try = null;
 function load3D() {
   if (t3Try) return t3Try;
-  t3Try = import(new URL('js/tryon3d.js?v=20261226a', document.baseURI).href)
+  t3Try = import(new URL('js/tryon3d.js?v=20261226b', document.baseURI).href)
     .then(function (m) { return m.init().then(function () { t3 = m; frame3D(); return m; }); })
     .catch(function (e) { if (window.console) console.warn('3D try-on not available:', e); t3 = null; return null; });
   return t3Try;
@@ -604,7 +608,7 @@ function shownSource() {
 }
 function setGlasses(on) {
   st.glassOn = on; if (!on) glassPatch = null;
-  var bar = $('glassBar'); if (bar) bar.hidden = !on;
+  var bar = $('glassBar'); if (bar) bar.hidden = !on || st.glassBarClosed;
   var tip = $('glassTip');
   if (tip) tip.textContent = st.live ? 'Glasses found, so we hid them. For the best look, take them off and tap "Photo in 3 s".' : 'Glasses found, so we hid them.';
 }
@@ -755,6 +759,8 @@ $('facePick').onchange = function (e) { var f = e.target.files[0]; if (f) useFac
 $('liveBtn').onclick = startLive; $('liveBtn').hidden = !liveAllowed();
 if ($('timerBtn')) $('timerBtn').onclick = photoTimer;
 if ($('noGlass')) $('noGlass').addEventListener('change', function () { refresh(); });
+// × on the glasses box: hide the box (glasses stay hidden) and don't show it again this visit
+if ($('glassX')) $('glassX').onclick = function () { st.glassBarClosed = true; $('glassBar').hidden = true; };
 ['beauty', 'beautyAmt'].forEach(function (id) { var e = $(id); if (e) e.addEventListener('input', function () { refresh(); }); });
 if ($('saveFit')) $('saveFit').onclick = onSaveFit;
 if ($('seeFrames')) $('seeFrames').onclick = seeFrames;
