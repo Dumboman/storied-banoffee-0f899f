@@ -87,7 +87,7 @@ export async function detect(src, live) {
 }
 
 // ---------- drawing ----------
-let renderer, scene, camera, face, head, holder, frameObj = null, frameMeta = null, occl = [], lensCanvas = null, lensReady = false;
+let renderer, scene, camera, face, head, walls, holder, frameObj = null, frameMeta = null, occl = [], lensCanvas = null, lensReady = false;
 function setupGL() {
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
@@ -116,7 +116,10 @@ function setupGL() {
   const back = new THREE.Mesh(new THREE.BoxGeometry(40, 40, 30), hide); back.position.set(0, 0, EAR.z - 0.4 - 15); back.renderOrder = -1;
   // the head shapes sit in their own group, widened to each person's head (see render)
   head = new THREE.Group(); face.add(head);
-  head.add(faceMesh, skull, earL, earR, back); occl = [faceMesh, skull, earL, earR, back];
+  head.add(faceMesh, skull, earL, earR, back);
+  // side of the head along each arm, just inside it: hides the far arm when the head turns, never the near one
+  walls = [-1, 1].map((sd) => { const w = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), hide); w.renderOrder = -1; w.userData.side = sd; face.add(w); return w; });
+  occl = [faceMesh, skull, earL, earR, back, ...walls];
   occl.forEach((o) => o.layers.enable(1));
   lensCanvas = document.createElement('canvas');
   holder = new THREE.Group(); face.add(holder);
@@ -207,8 +210,16 @@ function spreadArms(scale, headK) {
       if (Math.abs(x - m.cx) > hw * 0.55 && back > m.W * 0.05 && back < m.W * 0.45) { n++; sz += back; sy += y; szz += back * back; szy += back * y; }
     }
     m.armSlope = n > 20 ? (n * szy - sz * sy) / Math.max(1e-9, n * szz - sz * sz) : 0;
+    // where the inside of each arm is, just behind the hinge (some models are wider than their arms)
+    let inn = 1e9;
+    for (const [, o] of m.orig) for (let i = 0; i < o.length / 3; i++) {
+      const ax = Math.abs(o[i * 3] - m.cx), back = hingeZ - o[i * 3 + 2];
+      if (ax > hw * 0.55 && back > m.W * 0.06 && back < m.W * 0.3) inn = Math.min(inn, ax);
+    }
+    m.armIn = inn < 1e8 ? inn : hw * 0.9;
   }
   const want = -0.35 / Math.max(1, hingeZc - EAR.z), tilt = want - m.armSlope;   // drop ~3.5 mm by the ear
+  placeWalls(m.armIn * scale, hingeZc, spread);
   const key = spread.toFixed(4) + tilt.toFixed(4); if (key === m.splayKey) return; m.splayKey = key;
   for (const [mesh, o] of m.orig) {
     const pos = mesh.geometry.getAttribute('position'), a = pos.array;
@@ -218,6 +229,20 @@ function spreadArms(scale, headK) {
       if (z < hingeZ && Math.abs(dx) > hw * 0.55) { a[i * 3] = x + Math.sign(dx) * (hingeZ - z) * spread; a[i * 3 + 1] += (hingeZ - z) * tilt; }
     }
     pos.needsUpdate = true; mesh.geometry.computeBoundingSphere();
+  }
+}
+
+// Puts a thin block on each side of the head, 2 mm inside the arm, from the hinge back past the ear.
+function placeWalls(armX, hingeZc, spread) {
+  const zEnd = EAR.z - 1, len = hingeZc - zEnd, a = Math.atan(spread), thick = 3, inset = 0.2;
+  const y = EYE_Y - 0.85;
+  for (const w of walls) {
+    const sd = w.userData.side, zm = (hingeZc + zEnd) / 2;
+    const xm = sd * (armX - inset + (hingeZc - zm) * spread);          // middle of the wall's outer face
+    w.scale.set(thick, 9, len / Math.cos(a));
+    w.rotation.set(0, -sd * a, 0);
+    // move inward by half the thickness, square to the wall
+    w.position.set(xm - sd * Math.cos(a) * thick / 2, y + 0.5, zm - Math.sin(a) * thick / 2);
   }
 }
 
