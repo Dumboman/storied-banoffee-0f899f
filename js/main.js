@@ -5,6 +5,8 @@
 
 var page = document.body.dataset.page;
 var params = new URLSearchParams(window.location.search);
+// kids frames are only compared with kids frames: on the Kids page, or on a kids frame's own page
+var KIDS_PAGE = !!document.body.dataset.kids || ((page === 'product' || page === 'fit') && PRODUCTS.some(function (p) { return p.id === params.get('id') && p.gender === 'kids'; }));
 
 // ---------- ARCHIVE: sunglasses stay in the admin but are hidden on the site ----------
 // Turn them back on in the admin (Shops & WhatsApp → "Show sunglasses on the website").
@@ -88,7 +90,7 @@ function sizeFor(face, bridge, lensC) {
 function sizeText(p) { var s = frameSize(p); return s ? s.lens + ' □ ' + s.bridge + ' – ' + s.temple : ''; }
 // "Best fits for you: M921, KN6100, KN949" (the closest sizes — there is always a best fit)
 function sizeNote(face, type) {
-  var list = myFit() ? bestPicks(type) : PRODUCTS.filter(function (p) { return p.type === type && frameWidth(p); })
+  var list = myFit() ? bestPicks(type) : PRODUCTS.filter(function (p) { return p.type === type && frameWidth(p) && (p.gender === 'kids') === KIDS_PAGE; })
     .sort(function (a, b) { return Math.abs(frameWidth(a) - face) - Math.abs(frameWidth(b) - face); }).slice(0, 3);
   return list.length ? 'Best fits for you: ' + list.map(function (p) { return '<b>' + p.id + '</b> (' + sizeText(p) + ')'; }).join(', ') + '.' : '';
 }
@@ -120,9 +122,10 @@ function faceShapeOptions(sel) {
 var bestCache = { key: '', ids: {} };
 function bestFitIds(type) {
   var f = myFit(); if (!f) return {};
-  var key = f.face + '|' + type;
+  var key = f.face + '|' + type + '|' + KIDS_PAGE;
   if (bestCache.key === key) return bestCache.ids;
-  var list = PRODUCTS.filter(function (p) { return p.type === type && frameWidth(p); })
+  // kids frames are compared with kids frames (on the Kids page), adult frames with adult frames
+  var list = PRODUCTS.filter(function (p) { return p.type === type && frameWidth(p) && (p.gender === 'kids') === KIDS_PAGE; })
     .sort(function (a, b) { return Math.abs(frameWidth(a) - f.face) - Math.abs(frameWidth(b) - f.face); });
   var ids = {};
   list.forEach(function (p, i) { if (i < 3 || Math.abs(frameWidth(p) - f.face) <= MYFIT_GOOD) ids[p.id] = true; });
@@ -137,7 +140,7 @@ function fitFor(p) {
 }
 // the best picks for this customer (size first, then face shape), e.g. for "Best fits for you: …"
 function bestPicks(type, n) {
-  return PRODUCTS.filter(function (p) { return p.type === type && frameWidth(p); })
+  return PRODUCTS.filter(function (p) { return p.type === type && frameWidth(p) && (p.gender === 'kids') === KIDS_PAGE; })
     .sort(function (a, b) { return bestRank(a) - bestRank(b); }).slice(0, n || 3);
 }
 
@@ -395,7 +398,8 @@ if (page === 'home') {
 // FRAMES / SUNGLASSES — listing with filters + sort
 // =========================================================
 if (page === 'frame' || page === 'sunglasses') {
-  var items = PRODUCTS.filter(function (p) { return p.type === page; });
+  // the Kids page (kids.html) shows only kids frames; the Frames page shows the rest
+  var items = PRODUCTS.filter(function (p) { return p.type === page && (p.gender === 'kids') === KIDS_PAGE; });
   var grid = $('product-grid');
   $('style-total').textContent = items.length;
 
@@ -595,8 +599,9 @@ if (page === 'shops') {
 if (page === 'product') {
   var product = PRODUCTS.find(function (p) { return p.id === params.get('id'); }) || PRODUCTS[0];
   var isSun = product.type === 'sunglasses';
-  var listPage = isSun ? 'sunglasses.html' : 'frames.html';
-  var listName = isSun ? 'Sunglasses' : 'Frames';
+  var isKids = product.gender === 'kids';
+  var listPage = isSun ? 'sunglasses.html' : isKids ? 'kids.html' : 'frames.html';
+  var listName = isSun ? 'Sunglasses' : isKids ? 'Kids' : 'Frames';
 
   document.title = product.name + ' — PHILLIZ';
   $('breadcrumb').innerHTML = '<a href="index.html">Home</a> / <a href="' + listPage + '">' + listName + '</a> / ' + product.name;
@@ -781,7 +786,7 @@ if (page === 'product') {
   // ---- Try-on pop-up (the face scanner only loads when it is opened) ----
   var modal = $('ar-modal');
   var tryonLoaded = null;
-  var TRYON_V = '20261226b';   // change this after updating the try-on files, so browsers fetch the new copy
+  var TRYON_V = '20261226c';   // change this after updating the try-on files, so browsers fetch the new copy
   function loadScript(src) {
     return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
   }

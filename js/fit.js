@@ -275,7 +275,7 @@ function drawCard() {
 })();
 function resetMeasure() { st.locked = null; st.hist = []; st.histT0 = 0; st.ratio = null; st.ratioN = 0; shapeAcc = null; saveKey = ''; }
 function isBestFit(p, face) {
-  var list = PRODUCTS.filter(function (q) { return q.type === p.type; })
+  var list = PRODUCTS.filter(function (q) { return q.type === p.type && (q.gender === 'kids') === (p.gender === 'kids'); })
     .sort(function (a, b) { return Math.abs(frontMm(sizeOf(a)) - face) - Math.abs(frontMm(sizeOf(b)) - face); });
   return list.indexOf(p) > -1 && list.indexOf(p) < 3;
 }
@@ -531,7 +531,7 @@ function autoSave() {
 var t3 = null, t3Try = null;
 function load3D() {
   if (t3Try) return t3Try;
-  t3Try = import(new URL('js/tryon3d.js?v=20261226b', document.baseURI).href)
+  t3Try = import(new URL('js/tryon3d.js?v=20261226c', document.baseURI).href)
     .then(function (m) { return m.init().then(function () { t3 = m; frame3D(); return m; }); })
     .catch(function (e) { if (window.console) console.warn('3D try-on not available:', e); t3 = null; return null; });
   return t3Try;
