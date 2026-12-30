@@ -1073,3 +1073,7 @@ window.addEventListener('message', function (e) {
   if (page === 'frame' || page === 'sunglass' || page === 'sunglasses' || page === 'product') location.reload();
   else location.href = (e.data.list || 'frames.html') + '?sort=fit';
 });
+
+
+// My List (wishlist): hearts + side panel, see js/wishlist.js
+(function () { var s = document.createElement('script'); s.src = 'js/wishlist.js?v=1'; document.body.appendChild(s); })();
