@@ -873,16 +873,57 @@ if (page === 'product') {
     if (first) $('ar-thumbs').scrollLeft = 0;
   });
 
+  // Try on: the big "Live camera / Use a photo" choice shows at once; the try-on files load behind it.
+  // A tap made while they are still loading is remembered and carried out as soon as they are ready.
+  var trReady = false, trPending = null, trPick = null;
+  function trBusy(id, on) {
+    var b = $(id); if (!b) return;
+    var t = b.querySelector('.cb-text b');
+    if (on) { if (t && !t.dataset.label) { t.dataset.label = t.textContent; t.textContent = 'Starting\u2026'; } b.setAttribute('aria-busy', 'true'); }
+    else { if (t && t.dataset.label) { t.textContent = t.dataset.label; delete t.dataset.label; } b.removeAttribute('aria-busy'); }
+  }
+  function trIsPhone() { return (window.matchMedia && matchMedia('(pointer: coarse)').matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent); }
+  if ($('tryChoose')) $('tryChoose').addEventListener('click', function (e) {
+    if (trReady) return;                                 // loaded: fit.js handles the buttons
+    var btn = e.target.closest('#chooseLive, #choosePhoto'); if (!btn) return;
+    e.preventDefault(); e.stopPropagation();
+    trPending = btn.id; trBusy('chooseLive', false); trBusy('choosePhoto', false); trBusy(btn.id, true);
+    if (btn.id === 'choosePhoto' && trIsPhone()) {      // phones: open the gallery now, while the tap still counts
+      if (!trPick) { trPick = document.createElement('input'); trPick.type = 'file'; trPick.accept = 'image/*'; trPick.hidden = true; document.body.appendChild(trPick); }
+      trPick.value = '';
+      trPick.onchange = function () { if (!trPick.files || !trPick.files[0]) { trPending = null; trBusy('choosePhoto', false); } };
+      trPick.click();
+    }
+  }, true);
+  function trGo() {
+    var id = trPending; trPending = null; trBusy('chooseLive', false); trBusy('choosePhoto', false);
+    if (!id || !$(id)) return;
+    if (id === 'choosePhoto' && trIsPhone()) {          // hand the photo they already picked to the try-on
+      var file = trPick && trPick.files && trPick.files[0], fp = $('facePick');
+      if (!file || !fp) return;
+      try { var dt = new DataTransfer(); dt.items.add(file); fp.files = dt.files; } catch (err) { return; }
+      $('tryChoose').hidden = true;
+      fp.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
+    $(id).click();
+  }
   function openAR() {
     modal.hidden = false;
     document.body.classList.add('no-scroll');
     tryP = product; tryColour = currentColour;
     renderTryOnInfo();
-    $('tryon-loading').hidden = false;
+    var choose = $('tryChoose');
+    if (choose) { choose.hidden = false; if ($('photoStep')) $('photoStep').hidden = true; }   // ask right away
+    $('tryon-loading').hidden = !!choose;
     loadTryOn().then(function () {
       $('tryon-loading').hidden = true;
-      window.fitOpen(product.id, currentColour, 'choose');  // ask: live camera or a photo (remembers the last choice)
+      var first = !trReady; trReady = true;
+      window.fitOpen(product.id, currentColour, null);     // show this frame; keeps a photo or camera already in use
+      if (first) trGo();
     }).catch(function () {
+      if (choose) choose.hidden = true;
+      $('tryon-loading').hidden = false;
       $('tryon-loading').textContent = 'Try-on could not load. Check your connection and try again.';
     });
   }
