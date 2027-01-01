@@ -10,7 +10,7 @@
 
   // Your GoatCounter code: the "philliz" in philliz.goatcounter.com.
   // Leave it empty and nothing is counted (the site works the same).
-  var GC_CODE = '';
+  var GC_CODE = 'philliz';
 
   if (!GC_CODE || window.phillizStats) return;
   window.phillizStats = true;
