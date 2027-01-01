@@ -235,7 +235,7 @@ function spreadArms(scale, headK) {
 // Puts a thin block on each side of the head, 2 mm inside the arm, from the hinge back past the ear.
 function placeWalls(armX, hingeZc, spread) {
   const zEnd = EAR.z - 1, len = hingeZc - zEnd, a = Math.atan(spread), thick = 3, inset = 0.2;
-  const y = EYE_Y - 0.85;
+  const y = EYE_Y - 0.30;   // same height as the frame (see render)
   for (const w of walls) {
     const sd = w.userData.side, zm = (hingeZc + zEnd) / 2;
     const xm = sd * (armX - inset + (hingeZc - zm) * spread);          // middle of the wall's outer face
@@ -277,7 +277,7 @@ export function render(mat, w, h, opts) {
     // frame size: the face model is a standard 63 mm PD face, so scale by the shopper's PD
     const scale = (opts.frontMm / 10) * (CANON_PD / (opts.pdMm || 63)) / frameMeta.W;
     holder.scale.setScalar(scale);
-    holder.position.set(0, EYE_Y - 0.85 + (opts.lift || 0) * 6.3, FRONT_Z);
+    holder.position.set(0, EYE_Y - 0.30 + (opts.lift || 0) * 6.3, FRONT_Z);   // lens centre 3 mm below the pupils, like a real fit
     const hk = Math.round((opts.headK || 1) * 50) / 50;   // steps of 2% so the arms are not re-bent every frame
     head.scale.set(hk, 1, 1);
 

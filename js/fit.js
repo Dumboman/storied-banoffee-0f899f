@@ -8,7 +8,7 @@
 'use strict';
 
 var END_PIECES = 14;   // mm added for the two end pieces
-var SEAT = 0.3;        // how far down the nose the frame sits
+var SEAT = 0.07;       // how far down the nose the frame sits (lens centre about 3 mm below the pupils)
 var FIT_MM = 6;        // within 6 mm  = likely fits
 var POOR_MM = 12;      // within 12 mm = a little wide / narrow
 
