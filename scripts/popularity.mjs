@@ -118,6 +118,34 @@ for (const [path, days] of Object.entries(daily)) {
 const recent = split(recentC);
 const older = split(olderC);
 
+// ---------- daily history for the admin "Popular" tab ----------
+// Saved on the "stats" branch (the public site only serves "main"), one entry per day:
+// { "updated": "...", "days": { "2027-01-01": { "M921": { "h": 1, "t": 0, "v": 0 } } } }
+const HISTORY = process.env.HISTORY_FILE;
+if (HISTORY) {
+  let hist = { days: {} };
+  try { hist = JSON.parse(readFileSync(HISTORY, 'utf8')); hist.days ||= {}; } catch (e) {}
+  const fresh = {};
+  const key = { heart: 'h', tryon: 't', view: 'v' };
+  for (const [path, days] of Object.entries(daily)) {
+    const m = /^(heart|tryon|view)-(.+)$/.exec(path);
+    if (!m) continue;
+    for (const [day, n] of Object.entries(days)) {
+      if (day === '?' || !n) continue;
+      const f = ((fresh[day] ||= {})[m[2]] ||= { h: 0, t: 0, v: 0 });
+      f[key[m[1]]] += n;
+    }
+  }
+  // the last 30 days are read again every night, so replace them; older days stay as saved
+  const firstDay = start.slice(0, 10);
+  for (const day of Object.keys(hist.days)) if (day >= firstDay) delete hist.days[day];
+  Object.assign(hist.days, fresh);
+  hist.days = Object.fromEntries(Object.entries(hist.days).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+  hist.updated = new Date(now).toISOString();
+  writeFileSync(HISTORY, JSON.stringify(hist));
+  console.log(`History: ${Object.keys(hist.days).length} days saved.`);
+}
+
 const scores = {};
 for (const id of new Set([...Object.keys(recent), ...Object.keys(older)])) {
   const a = recent[id] || { heart: 0, tryon: 0, view: 0 };
