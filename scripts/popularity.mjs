@@ -24,41 +24,70 @@ if (!api || !token) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const hourISO = ms => { const d = new Date(ms); d.setUTCMinutes(0, 0, 0); return d.toISOString().replace('.000Z', 'Z'); };
 
-async function get(params) {
+// GET /stats/hits; returns { ok, status, json, text }
+async function request(params) {
   for (let attempt = 0; attempt < 5; attempt++) {
-    const r = await fetch(`${api}/stats/hits?${params}`, {
+    const r = await fetch(`${api}/stats/hits${params ? '?' + params : ''}`, {
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     });
     if (r.status === 429) { await sleep(1500 * (attempt + 1)); continue; }
-    if (!r.ok) throw new Error(`GoatCounter ${r.status}: ${(await r.text()).slice(0, 300)}`);
-    return r.json();
+    const text = await r.text();
+    let json = null; try { json = JSON.parse(text); } catch (e) {}
+    return { ok: r.ok, status: r.status, json, text };
   }
-  throw new Error('GoatCounter kept saying "too many requests"');
+  return { ok: false, status: 429, json: null, text: 'too many requests' };
 }
 
-// all event counts between start and end: { "heart-KN6085": 4, ... }
-async function counts(start, end) {
+// GoatCounter has answered "not found" to some date formats, so try a few and keep the first that works
+async function pickStyle(startMs, endMs) {
+  const date = ms => new Date(ms).toISOString().slice(0, 10);
+  const styles = [
+    { name: 'hour, end now',  make: () => ({ start: hourISO(startMs), end: hourISO(endMs) }) },
+    { name: 'dates',          make: () => ({ start: date(startMs), end: date(endMs) }) },
+    { name: 'start only',     make: () => ({ start: hourISO(startMs) }) },
+    { name: 'no dates (last 7 days only)', make: () => ({}) },
+  ];
+  for (const st of styles) {
+    const p = new URLSearchParams({ ...st.make(), limit: '100' });
+    const r = await request(p.toString());
+    console.log(`Try "${st.name}": ${r.status} ${r.ok ? '' : r.text.slice(0, 120)}`);
+    if (r.ok && r.json) return { st, first: r.json };
+    await sleep(300);
+  }
+  throw new Error('GoatCounter refused every request style - see the lines above');
+}
+
+// per-path, per-day counts for the whole window: { "heart-KN6085": { "2027-01-01": 4, ... } }
+async function dailyCounts(startMs, endMs) {
+  const { st, first } = await pickStyle(startMs, endMs);
   const out = {}, seen = new Set();
-  let commaStyle = false;                 // how the API wants the list of paths to skip
+  let commaStyle = false, j = first;
   for (let page = 0; page < 100; page++) {
-    const p = new URLSearchParams({ start, end, limit: '100' });
-    if (seen.size) {
-      if (commaStyle) p.set('exclude_paths', [...seen].join(','));
-      else seen.forEach(id => p.append('exclude_paths', id));
-    }
-    const j = await get(p);
     const hits = j.hits || [];
     const repeats = hits.filter(h => seen.has(String(h.path_id)));
     if (repeats.length) {
       if (commaStyle) throw new Error('GoatCounter returned the same paths twice - stopping');
-      commaStyle = true; page--; continue;  // try the other way of listing paths to skip
+      commaStyle = true;
+    } else {
+      for (const h of hits) {
+        seen.add(String(h.path_id));
+        if (!h.event) continue;
+        const days = out[h.path] ||= {};
+        if (Array.isArray(h.stats) && h.stats.length) {
+          for (const d of h.stats) days[d.day] = (days[d.day] || 0) + (d.daily || 0);
+        } else {
+          days['?'] = (days['?'] || 0) + (h.count || 0);   // no per-day numbers: treat as recent
+        }
+      }
+      if (!j.more || !hits.length) break;
     }
-    for (const h of hits) {
-      seen.add(String(h.path_id));
-      if (h.event) out[h.path] = (out[h.path] || 0) + (h.count || 0);
-    }
-    if (!j.more || !hits.length) break;
+    const p = new URLSearchParams({ ...st.make(), limit: '100' });
+    if (commaStyle) p.set('exclude_paths', [...seen].join(','));
+    else seen.forEach(id => p.append('exclude_paths', id));
     await sleep(300);                     // API limit: 4 requests a second
+    const r = await request(p.toString());
+    if (!r.ok || !r.json) throw new Error(`GoatCounter ${r.status}: ${r.text.slice(0, 300)}`);
+    j = r.json;
   }
   return out;
 }
@@ -74,12 +103,20 @@ function split(c) {                       // { KN6085: { heart, tryon, view } }
 }
 
 const now = Date.now(), DAY = 864e5;
-const end = hourISO(now + 3600e3);
 const mid = hourISO(now - RECENT_DAYS * DAY);
 const start = hourISO(now - WINDOW_DAYS * DAY);
 
-const recent = split(await counts(mid, end));     // last 7 days
-const older = split(await counts(start, mid));    // 8-30 days ago
+const daily = await dailyCounts(Date.parse(start), Date.parse(hourISO(now)));
+const midDay = mid.slice(0, 10);
+const recentC = {}, olderC = {};
+for (const [path, days] of Object.entries(daily)) {
+  for (const [day, n] of Object.entries(days)) {
+    const bucket = (day === '?' || day >= midDay) ? recentC : olderC;   // last 7 days vs 8-30 days ago
+    bucket[path] = (bucket[path] || 0) + n;
+  }
+}
+const recent = split(recentC);
+const older = split(olderC);
 
 const scores = {};
 for (const id of new Set([...Object.keys(recent), ...Object.keys(older)])) {
