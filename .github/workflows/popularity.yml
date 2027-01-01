@@ -1,0 +1,39 @@
+name: Update popular frames
+
+on:
+  schedule:
+    - cron: '7 16 * * *'     # every night at 00:07 Singapore time
+  workflow_dispatch:          # lets you press "Run workflow" on GitHub to update now
+
+permissions:
+  contents: write
+
+concurrency: popularity
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Work out the scores
+        env:
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+        run: node scripts/popularity.mjs
+
+      - name: Save them if they changed
+        run: |
+          if git diff --quiet -- js/popularity.js; then echo "Nothing changed"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add js/popularity.js
+          git commit -m "Update popular frames"
+          for i in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep 10
+          done
+          exit 1
