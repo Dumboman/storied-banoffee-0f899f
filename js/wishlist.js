@@ -32,6 +32,8 @@
     l.unshift({ id: id, colour: colour || '', t: Date.now() });
     write(l);
     toast();
+    // tell stats.js (popular counter) that this frame got a heart
+    try { document.dispatchEvent(new CustomEvent('philliz:heart', { detail: { id: id } })); } catch (e) {}
   }
   function remove(id) { write(read().filter(function (i) { return i.id !== id; })); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

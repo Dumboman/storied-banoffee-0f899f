@@ -375,9 +375,14 @@ document.addEventListener('click', function (e) {
 // =========================================================
 if (page === 'home') {
   var homeFrames = PRODUCTS.filter(function (p) { return p.type === 'frame'; });
-  // Popular = ticked in the admin; if none are ticked yet, the frames in the most shops
+  // Popular = frames ticked in the admin first, then the most liked this month
+  // (js/popularity.js, updated every night: heart 3, try-on 2, click 1), then the frames in the most shops
+  var POP_SCORES = (window.POPULARITY && window.POPULARITY.scores) || {};
+  var popScore = function (p) { return POP_SCORES[p.id] || 0; };
   var popular = homeFrames.filter(function (p) { return p.isPopular; });
-  if (!popular.length) popular = homeFrames.slice().sort(function (a, b) { return b.shops.length - a.shops.length; }).slice(0, 8);
+  popular = popular.concat(homeFrames.filter(function (p) { return !p.isPopular; })
+    .sort(function (a, b) { return popScore(b) - popScore(a) || b.shops.length - a.shops.length; }))
+    .slice(0, Math.max(8, popular.length));
   var rows = {
     popular: { list: popular, more: '<a class="sw-more" href="frames.html">ALL FRAMES →</a>' },
     'new':   { list: homeFrames.filter(function (p) { return p.isNew; }), more: '<a class="sw-more" href="frames.html?sort=newest">ALL NEW →</a>' }
@@ -1076,4 +1081,4 @@ window.addEventListener('message', function (e) {
 
 
 // My List (wishlist): hearts + side panel, see js/wishlist.js
-(function () { var s = document.createElement('script'); s.src = 'js/wishlist.js?v=1'; document.body.appendChild(s); })();
+['js/wishlist.js?v=2', 'js/stats.js?v=1'].forEach(function (src) { var s = document.createElement('script'); s.src = src; document.body.appendChild(s); });
