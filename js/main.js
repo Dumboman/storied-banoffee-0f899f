@@ -848,9 +848,15 @@ if (page === 'product') {
       '<label>shape <select id="ar-shape" aria-label="Your face shape">' + (sh ? '' : '<option value="">?</option>') + faceShapeOptions(sh) + '</select></label></span>';
     $('ar-shape').addEventListener('change', function () { if (this.value) setMyShape(this.value); });
   }
+  // "Best for you": at most 8 frames, best fit first (the frame being tried always stays in the list)
+  function thumbList() {
+    var l = tryList.slice(0, 8);
+    if (tryP && l.indexOf(tryP) < 0 && tryList.indexOf(tryP) > -1) l = [tryP].concat(l.slice(0, 7));
+    return l;
+  }
   function renderThumbs() {
     renderStripHead();
-    $('ar-thumbs').innerHTML = tryList.map(function (p) {
+    $('ar-thumbs').innerHTML = thumbList().map(function (p) {
       return '<button type="button" class="tryon-thumb' + (p === tryP ? ' active' : '') + '" data-id="' + p.id + '" aria-label="Try on ' + p.name + '">' +
         '<span class="tryon-thumb-img">' + photoOrDrawing(p, p.colours[0]) + '</span><span class="tryon-thumb-code">' + p.id + '</span>' + thumbTags(p) + '</button>';
     }).join('');
@@ -908,6 +914,32 @@ if (page === 'product') {
     }
     $(id).click();
   }
+  // Round photo button in the middle, at the bottom of the picture (like a phone camera):
+  // camera on = take the photo (3-2-1); otherwise = turn the camera on
+  (function () {
+    var mirror = $('tryon-mirror'), modalEl = $('ar-modal');
+    if (!mirror || !modalEl || $('tryShutter')) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.id = 'tryShutter'; b.className = 'tryon-shutter'; b.hidden = true;
+    mirror.appendChild(b);
+    function sync() {
+      var live = mirror.classList.contains('is-live'), choose = $('tryChoose'), cd = $('countdown'), lb = $('liveBtn'), tb = $('timerBtn');
+      var can = live ? !!(tb && !tb.hidden) : !!(lb && !lb.hidden);
+      var hide = !trReady || !can || !!(choose && !choose.hidden) || !!(cd && !cd.hidden);
+      if (b.hidden !== hide) b.hidden = hide;                 // only change when needed (no loop with the watcher)
+      mirror.classList.toggle('has-shutter', !hide);
+      b.classList.toggle('is-cam', !live);
+      var label = live ? 'Take a photo' : 'Turn the camera on';
+      if (b.getAttribute('aria-label') !== label) { b.setAttribute('aria-label', label); b.title = label; }
+    }
+    b.addEventListener('click', function () {
+      if (mirror.classList.contains('is-live')) { if ($('timerBtn')) $('timerBtn').click(); }
+      else if ($('liveBtn')) $('liveBtn').click();
+    });
+    new MutationObserver(sync).observe(modalEl, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+    window.__tryShutterSync = sync;
+    sync();
+  })();
   function openAR() {
     modal.hidden = false;
     document.body.classList.add('no-scroll');
@@ -921,6 +953,7 @@ if (page === 'product') {
       var first = !trReady; trReady = true;
       window.fitOpen(product.id, currentColour, null);     // show this frame; keeps a photo or camera already in use
       if (first) trGo();
+      if (window.__tryShutterSync) window.__tryShutterSync();
     }).catch(function () {
       if (choose) choose.hidden = true;
       $('tryon-loading').hidden = false;

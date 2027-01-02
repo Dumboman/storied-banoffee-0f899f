@@ -365,6 +365,81 @@
       .catch(function (e) { btn.disabled = false; msg(errText(e), 'err'); });
   };
 
+  // ---------------------------------------------------------
+  // Colours: the colour names a frame can use, and the dot shown on the website.
+  // Add, delete (only when no frame uses it) and change the dot, then Save colours.
+  // ---------------------------------------------------------
+  var colourDraft = null;
+  function renderColoursEditor() {
+    var used = {};
+    (data.PRODUCTS || []).forEach(function (p) { (p.colours || []).forEach(function (c) { (used[c] = used[c] || []).push(p.id); }); });
+    var names = Object.keys(colourDraft);
+    $('colours-rows').innerHTML = '<table class="adm-list"><thead><tr><th>Dot</th><th>Colour</th><th>Used by</th><th></th></tr></thead><tbody>' +
+      names.map(function (c) {
+        var u = used[c] || [];
+        return '<tr><td><input type="color" data-hex="' + esc(c) + '" value="' + esc(colourDraft[c] || '#999999') + '" aria-label="Dot colour for ' + esc(c) + '" style="padding:2px;height:36px;width:52px"></td>' +
+          '<td><b>' + esc(c) + '</b></td>' +
+          '<td>' + (u.length ? u.length + (u.length > 1 ? ' frames: ' : ' frame: ') + esc(u.join(', ')) : '<span style="opacity:.6">not used</span>') + '</td>' +
+          '<td>' + (u.length ? '<span style="opacity:.6" title="Take this colour off those frames first">in use</span>'
+            : '<button type="button" data-del="' + esc(c) + '" style="border:0;background:none;padding:0;color:#D7261E;text-decoration:underline;font:inherit;cursor:pointer">Delete</button>') + '</td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<p class="adm-status" style="margin-top:10px">' + names.length + ' colours' + (JSON.stringify(colourDraft) !== JSON.stringify(data.COLOURS || {}) ? ' \u00b7 <b>not saved yet</b>' : '') + '</p>';
+    [].forEach.call($('colours-rows').querySelectorAll('[data-del]'), function (b) {
+      b.onclick = function () { delete colourDraft[b.getAttribute('data-del')]; renderColoursEditor(); };
+    });
+    [].forEach.call($('colours-rows').querySelectorAll('[data-hex]'), function (inp) {
+      inp.onchange = function () { colourDraft[inp.getAttribute('data-hex')] = inp.value; renderColoursEditor(); };
+    });
+  }
+  (function setupColours() {
+    var list = $('list'), shopsBtn = $('open-shops');
+    if (!list || !shopsBtn || $('colours')) return;
+    var btn = document.createElement('button');
+    btn.className = 'btn btn-white'; btn.id = 'open-colours'; btn.type = 'button'; btn.textContent = 'Colours';
+    shopsBtn.parentNode.insertBefore(btn, shopsBtn);
+    var sec = document.createElement('section');
+    sec.className = 'adm-card'; sec.id = 'colours'; sec.hidden = true;
+    sec.innerHTML =
+      '<div class="adm-row" style="justify-content: space-between; margin-bottom: 8px"><h2>Colours</h2>' +
+      '<button class="btn btn-white" id="colours-back" type="button">&larr; Back to frames</button></div>' +
+      '<p>The colour names you can pick for a frame, and the dot shown on the website. A colour that a frame uses can\u2019t be deleted: take it off those frames first (Edit \u2192 Remove colour).</p>' +
+      '<div id="colours-rows"></div>' +
+      '<div class="adm-row" style="gap:8px; align-items:flex-end; margin-top:16px; flex-wrap:wrap">' +
+      '<label class="adm-field">New colour name<input id="colour-new-name" placeholder="e.g. Leopard"></label>' +
+      '<label class="adm-field">Dot colour<input id="colour-new-hex" type="color" value="#8a6a4a" style="padding:2px;height:44px;width:70px"></label>' +
+      '<button class="btn btn-white" id="colour-add" type="button">+ Add colour</button></div>' +
+      '<div class="adm-row" style="gap:8px; margin-top:20px"><button class="btn btn-red" id="colours-save" type="button">Save colours</button></div>';
+    list.parentNode.insertBefore(sec, list.nextSibling);
+
+    btn.onclick = function () {
+      colourDraft = JSON.parse(JSON.stringify(data.COLOURS || {}));
+      show('list', false); show('colours', true); renderColoursEditor(); window.scrollTo(0, 0);
+    };
+    $('colours-back').onclick = function () { show('colours', false); show('list', true); window.scrollTo(0, 0); };
+    $('colour-add').onclick = function () {
+      var name = $('colour-new-name').value.trim();
+      if (!name) { msg('Type a colour name first.', 'err'); return; }
+      var clash = Object.keys(colourDraft).filter(function (c) { return c.toLowerCase() === name.toLowerCase(); })[0];
+      if (clash) { msg('\u201c' + clash + '\u201d is already in the list.', 'err'); return; }
+      colourDraft[name] = $('colour-new-hex').value;
+      $('colour-new-name').value = '';
+      renderColoursEditor();
+    };
+    $('colour-new-name').onkeydown = function (e) { if (e.key === 'Enter') $('colour-add').click(); };
+    $('colours-save').onclick = function () {
+      var next = { SHOPS: data.SHOPS, COLOURS: colourDraft, PRODUCTS: data.PRODUCTS, SETTINGS: data.SETTINGS };
+      var b = $('colours-save'); b.disabled = true; msg('Saving\u2026');
+      commit('Update colours', [{ path: 'js/data.js', blob: new Blob([writeDataJS(next)], { type: 'text/javascript' }) }], [], function () {})
+        .then(function () { data = next; colourDraft = JSON.parse(JSON.stringify(data.COLOURS)); b.disabled = false; renderColoursEditor(); msg('Colours saved. The website updates in about a minute.', 'ok'); })
+        .catch(function (e) { b.disabled = false; msg(errText(e), 'err'); });
+    };
+    // when another admin screen opens, close this one
+    new MutationObserver(function () {
+      var others = ['connect', 'setup', 'list', 'editor', 'shops', 'popular'].some(function (id) { var el = $(id); return el && !el.hidden; });
+      if (others && !sec.hidden) sec.hidden = true;
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  })();
+
   // Make the 45° picture for every frame colour from the 3D models already on GitHub, then publish once
   $('redo-angles').onclick = function () {
     var jobs = [];
