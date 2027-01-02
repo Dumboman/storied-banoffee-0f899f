@@ -875,6 +875,7 @@ if (page === 'product') {
     if (!window.frameImageURL || !window.sizeOf) return;
     thumbList().forEach(function (p) { var c = p === tryP ? tryColour : p.colours[0]; (new Image()).src = window.frameImageURL(p, window.sizeOf(p), c); });
   }
+  window.__preloadFits = preloadFits;   // openAR is in another part of the file
 
   // the try-on measured the face (or the shape was changed): re-sort only when the order or the tags change
   window.addEventListener('myfitchange', function () {
@@ -959,7 +960,7 @@ if (page === 'product') {
       $('tryon-loading').hidden = true;
       var first = !trReady; trReady = true;
       window.fitOpen(product.id, currentColour, null);     // show this frame; keeps a photo or camera already in use
-      if (first) trGo(); if (typeof preloadFits === 'function') preloadFits();
+      if (first) trGo(); if (window.__preloadFits) window.__preloadFits();
       if (window.__tryShutterSync) window.__tryShutterSync();
     }).catch(function () {
       if (choose) choose.hidden = true;
