@@ -625,7 +625,7 @@ function setGlasses(on) {
   st.glassOn = on; if (!on) glassPatch = null;
   var bar = $('glassBar'); if (bar) bar.hidden = !on || st.glassBarClosed;
   var tip = $('glassTip');
-  if (tip) tip.textContent = st.live ? 'Glasses found, so we hid them. For the best look, take them off and tap "Photo in 3 s".' : 'Glasses found, so we hid them.';
+  if (tip) tip.textContent = 'Wearing glasses? Take them off for the best look, or tick below to hide them.';   // hiding is off unless ticked: it can leave smudges
 }
 function checkGlasses(c, lm) {
   if (!window.NoGlasses || !lm) { setGlasses(false); return; }
