@@ -1142,3 +1142,7 @@ body.in-popup .fit-page { padding-top: 8px; }
   .tryon-actions { order: 4; margin-top: 0; width: 280px; }
   .tryon-note { grid-area: note; }
 }
+/* photos and the sample face: show the whole picture (whole face), not a cropped middle strip */
+.tryon-mirror:not(.is-live) canvas { object-fit: contain; object-position: center; }
+/* the tapped frame is still downloading */
+.tryon-mirror.frame-loading::after { content: "Loading frame\2026"; position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 3; white-space: nowrap; padding: 6px 12px; background: rgba(11,42,91,.78); color: #fff; font: 600 14px/1.2 var(--font-body, Inter, sans-serif); border-radius: 4px; pointer-events: none; }
