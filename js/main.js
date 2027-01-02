@@ -927,6 +927,7 @@ if (page === 'product') {
       var can = live ? !!(tb && !tb.hidden) : !!(lb && !lb.hidden);
       var hide = !trReady || !can || !!(choose && !choose.hidden) || !!(cd && !cd.hidden);
       if (b.hidden !== hide) b.hidden = hide;                 // only change when needed (no loop with the watcher)
+      if (!live && mirror.classList.contains('photo-ready')) mirror.classList.remove('photo-ready');   // camera off: forget "Press to start"
       mirror.classList.toggle('has-shutter', !hide);
       b.classList.toggle('is-cam', !live);
       var label = live ? 'Take a photo' : 'Turn the camera on';

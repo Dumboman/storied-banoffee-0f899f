@@ -720,7 +720,7 @@ async function startLive() {
 function showTimer(on) { var b = $('timerBtn'); if (b) b.hidden = !on; var s = $('timerSep'); if (s) s.hidden = !on; }
 function photoTimer() {
   var live = st.live; if (!live || st.counting) return;
-  var n = 3, el = $('countdown'); st.counting = true;
+  var n = 3, el = $('countdown'); st.counting = true; var pm = $('tryon-mirror'); if (pm && pm.classList.contains('photo-ready')) pm.classList.remove('photo-ready');
   (function tick() {
     if (st.live !== live) { st.counting = false; if (el) el.hidden = true; return; }
     if (n > 0) { if (el) { el.textContent = n; el.hidden = false; } n--; setTimeout(tick, 1000); return; }
@@ -810,7 +810,8 @@ function photoStep(on) { var c = $('tryChoose'), p = $('photoStep'); if (!c || !
 function showChoice(on) { var c = $('tryChoose'); if (c) c.hidden = !on; photoStep(false); }
 // Phones already ask "take photo or choose" themselves; computers go straight to files, so we ask.
 function isPhone() { return (window.matchMedia && matchMedia('(pointer: coarse)').matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent); }
-function takePhotoNow() { showChoice(false); startLive().then(function () { if (st.live) { faceMsg('Get ready…'); setTimeout(photoTimer, 700); } }); }
+// pop-up (has the round button): open the camera and wait for "Press to start"; try-on page: count down by itself
+function takePhotoNow() { showChoice(false); startLive().then(function () { if (!st.live) return; var pm = $('tryon-mirror'); if (pm && $('tryShutter')) { pm.classList.add('photo-ready'); faceMsg(''); } else { faceMsg('Get ready\u2026'); setTimeout(photoTimer, 700); } }); }
 if ($('chooseLive')) {
   if (!liveAllowed()) $('chooseLive').hidden = true;
   $('chooseLive').onclick = function () { saveWay('live'); showChoice(false); startLive(); };
