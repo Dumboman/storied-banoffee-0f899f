@@ -575,7 +575,13 @@ async function detect(src, size) {
   var top = all.reduce(function (a, b) { return b.detection.box.area > a.detection.box.area ? b : a; }), p = toPts(top.landmarks);
   p.count = all.length; p.lm = top.landmarks.positions.map(function (q) { return { x: q.x, y: q.y }; }); return p;
 }
-function faceMsg(t) { var m = $('faceMsg'); m.textContent = t || ''; m.hidden = !t; }
+// messages on the picture fade by themselves (ones ending in "…" stay while that step is running)
+var faceMsgTimer = null;
+function faceMsg(t) {
+  var m = $('faceMsg'); m.textContent = t || ''; m.hidden = !t;
+  clearTimeout(faceMsgTimer);
+  if (t && !/\u2026$/.test(t)) faceMsgTimer = setTimeout(function () { m.hidden = true; }, Math.max(3500, t.split(/\s+/).length * 400));
+}
 function turned(p) { var m = { x: (p.eyeL.x + p.eyeR.x) / 2, y: (p.eyeL.y + p.eyeR.y) / 2 }, a = dist(m, p.jawL), b = dist(m, p.jawR); return Math.max(a, b) / Math.min(a, b) > 1.3; }
 function photoWarning(p) {
   if (dist(p.eyeL, p.eyeR) < 45) return 'This face is small in the photo, so the size is unreliable. Use a closer photo.';
@@ -788,7 +794,17 @@ if (onFitPage && params.get('measure')) {
 function savedWay() { try { return localStorage.getItem('philliz-tryon-way'); } catch (e) { return null; } }
 function saveWay(w) { try { localStorage.setItem('philliz-tryon-way', w); } catch (e) {} }
 // on a photo, point to the live camera for the side view
-function sideHint(on) { var h = $('sideHint'); if (h) h.hidden = !(on && liveAllowed()); }
+// the side-view hint no longer covers the picture: the "Start camera" link under it does the same
+function sideHint() { var h = $('sideHint'); if (h) h.hidden = true; }
+// "Glasses found, so we hid them." shows for 4 seconds; the "Hide my glasses" tick box stays
+(function () {
+  var bar = $('glassBar'), tip = $('glassTip'), x = $('glassX'), tm = null; if (!bar || !tip) return;
+  new MutationObserver(function () {
+    if (bar.hidden) return;
+    tip.hidden = false; if (x) x.hidden = false; clearTimeout(tm);
+    tm = setTimeout(function () { tip.hidden = true; if (x) x.hidden = true; }, 4000);
+  }).observe(bar, { attributes: true, attributeFilter: ['hidden'] });
+})();
 if ($('sideHint')) $('sideHint').onclick = function () { saveWay('live'); sideHint(false); startLive(); };
 function photoStep(on) { var c = $('tryChoose'), p = $('photoStep'); if (!c || !p) return; c.classList.toggle('step2', on); p.hidden = !on; }
 function showChoice(on) { var c = $('tryChoose'); if (c) c.hidden = !on; photoStep(false); }
