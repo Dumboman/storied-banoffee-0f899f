@@ -303,7 +303,7 @@ export function render(mat, w, h, opts) {
 // Lays the drawn frame over the picture like a real one:
 // a soft shadow on the face just under the frame, then the frame itself, softened to match the camera.
 // eyePx = distance between the eyes in the picture (sets the shadow size and softness).
-let shadowSmall = null, shadowBig = null, probe = null, probeN = 0, blackLvl = 0.06;
+let shadowLv = [], shadowBig = null, probe = null, probeN = 0, blackLvl = 0.06;
 // how dark the darkest parts of the picture are (a bright webcam photo has no true black)
 function measureBlack(src) {
   if (!probe) { probe = document.createElement('canvas'); probe.width = probe.height = 32; }
@@ -316,16 +316,20 @@ function measureBlack(src) {
 export function compose(ctx, gl, w, h, eyePx) {
   const e = eyePx || w / 8;
   if (probeN++ % 20 === 0) { try { blackLvl = Math.max(0.02, Math.min(0.16, measureBlack(ctx.canvas))); } catch (err) {} }
-  // shadow: shrink → grow again is a cheap blur that works in every browser
-  const k = 10, sw = Math.max(8, Math.round(w / k)), sh = Math.max(8, Math.round(h / k));
-  if (!shadowSmall) { shadowSmall = document.createElement('canvas'); shadowBig = document.createElement('canvas'); }
-  if (shadowSmall.width !== sw || shadowSmall.height !== sh) { shadowSmall.width = sw; shadowSmall.height = sh; }
+  // shadow: blur by halving the size 3 times, then stretching back (one big shrink skipped thin metal lines and left dots)
+  if (!shadowBig) shadowBig = document.createElement('canvas');
   if (shadowBig.width !== w || shadowBig.height !== h) { shadowBig.width = w; shadowBig.height = h; }
-  const s1 = shadowSmall.getContext('2d'), s2 = shadowBig.getContext('2d');
-  s1.globalCompositeOperation = 'source-over'; s1.clearRect(0, 0, sw, sh);
-  s1.drawImage(gl, 0, e * 0.08 / k, sw, sh);               // a little lower than the frame
-  s1.globalCompositeOperation = 'source-in'; s1.fillStyle = '#2a160c'; s1.fillRect(0, 0, sw, sh);
-  s2.clearRect(0, 0, w, h); s2.imageSmoothingQuality = 'high'; s2.drawImage(shadowSmall, 0, 0, w, h);
+  let src = gl;
+  for (let i = 0; i < 3; i++) {
+    const c = shadowLv[i] || (shadowLv[i] = document.createElement('canvas'));
+    const cw = Math.max(4, Math.round(w / 2 ** (i + 1))), chh = Math.max(4, Math.round(h / 2 ** (i + 1)));
+    if (c.width !== cw || c.height !== chh) { c.width = cw; c.height = chh; }
+    const g = c.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, cw, chh);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, cw, chh); src = c;
+  }
+  const s1 = src.getContext('2d'); s1.globalCompositeOperation = 'source-in'; s1.fillStyle = '#2a160c'; s1.fillRect(0, 0, src.width, src.height); s1.globalCompositeOperation = 'source-over';
+  const s2 = shadowBig.getContext('2d'); s2.clearRect(0, 0, w, h); s2.imageSmoothingEnabled = true; s2.imageSmoothingQuality = 'high';
+  s2.drawImage(src, 0, e * 0.08, w, h);               // a little lower than the frame
   ctx.save(); ctx.globalAlpha = 0.32; ctx.drawImage(shadowBig, 0, 0, w, h); ctx.restore();
   // the frame: slightly soft and a touch less contrasty, like everything else the camera sees
   ctx.save();
