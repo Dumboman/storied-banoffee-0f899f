@@ -1118,6 +1118,8 @@ body.in-popup .fit-page { padding-top: 8px; }
 .tryon-shutter:focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; }
 .tryon-shutter[hidden] { display: none; }
 .tryon-mirror.has-shutter .tryon-msg { bottom: 96px; }
+/* "Take a photo": the camera waits until the round button is pressed */
+.tryon-mirror.is-live.photo-ready .tryon-shutter::before { content: "Press to start"; position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap; padding: 6px 12px; background: rgba(11,42,91,.78); color: #fff; font: 600 14px/1.2 var(--font-body, Inter, sans-serif); border-radius: 4px; pointer-events: none; }
 
 @media (min-width: 761px) {
   .tryon-box { width: 1040px; }
