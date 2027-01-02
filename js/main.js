@@ -868,6 +868,12 @@ if (page === 'product') {
         if (window.fitOpen) window.fitOpen(tryP.id, tryColour, false);   // keeps the camera running
       });
     });
+    preloadFits();
+  }
+  // the small flat frame pictures for the "Best for you" list load early, so a tapped frame shows at once (its 3D file can take a while)
+  function preloadFits() {
+    if (!window.frameImageURL || !window.sizeOf) return;
+    thumbList().forEach(function (p) { var c = p === tryP ? tryColour : p.colours[0]; (new Image()).src = window.frameImageURL(p, window.sizeOf(p), c); });
   }
 
   // the try-on measured the face (or the shape was changed): re-sort only when the order or the tags change
@@ -953,7 +959,7 @@ if (page === 'product') {
       $('tryon-loading').hidden = true;
       var first = !trReady; trReady = true;
       window.fitOpen(product.id, currentColour, null);     // show this frame; keeps a photo or camera already in use
-      if (first) trGo();
+      if (first) trGo(); if (typeof preloadFits === 'function') preloadFits();
       if (window.__tryShutterSync) window.__tryShutterSync();
     }).catch(function () {
       if (choose) choose.hidden = true;

@@ -309,6 +309,7 @@ function render() {
   }
   var fr = st.frame; if (!fr || !st.pts) return;
   var f = fr.size, p = st.pts, im = fr.img;
+  frameLoading(!use3D() && !(im.complete && im.naturalWidth));
   var eyeMid = { x: (p.eyeL.x + p.eyeR.x) / 2, y: (p.eyeL.y + p.eyeR.y) / 2 }, down = { x: p.nose.x - eyeMid.x, y: p.nose.y - eyeMid.y };
   var mid = { x: eyeMid.x + down.x * SEAT, y: eyeMid.y + down.y * SEAT };
   var sa = dist(eyeMid, p.jawL), sb = dist(eyeMid, p.jawR), squeeze = .72 + .28 * Math.min(sa, sb) / Math.max(sa, sb);
@@ -536,10 +537,18 @@ function load3D() {
     .catch(function (e) { if (window.console) console.warn('3D try-on not available:', e); t3 = null; return null; });
   return t3Try;
 }
+var f3Timer = 0;
+// "Loading frame…" on the picture while the tapped frame has nothing to show yet
+function frameLoading(on) { var m = $('tryon-mirror'); if (m && m.classList.contains('frame-loading') !== !!on) m.classList.toggle('frame-loading', !!on); }
 function frame3D() {
   if (!t3 || !st.frame) return;
   var fr = st.frame, url = fr.model3d || null; fr.has3d = false;
-  t3.setFrame(url).then(function (ok) { if (ok && st.frame === fr) { fr.has3d = true; refresh(); } }).catch(function () {});
+  clearTimeout(f3Timer);
+  // wait a moment: tapping quickly through frames then only downloads the 3D file of the one you stop on
+  f3Timer = setTimeout(function () {
+    if (st.frame !== fr) return;
+    t3.setFrame(url).then(function (ok) { if (ok && st.frame === fr) { fr.has3d = true; refresh(); } }).catch(function () {});
+  }, url ? 350 : 0);
 }
 function beautyOn() { var b = $('beauty'); return !b || b.checked; }
 function beautyAmt() { var r = $('beautyAmt'); return (r ? parseFloat(r.value) : 55) / 100 * 0.85; }
@@ -728,7 +737,7 @@ function photoTimer() {
     var snap = document.createElement('canvas'); snap.width = live.canvas.width; snap.height = live.canvas.height;
     snap.getContext('2d').drawImage(live.canvas, 0, 0);
     stopLive(); faceMsg('Looking for a face…');
-    useFaceCanvas(snap, 'Your photo', 'Photo taken. You can put your glasses back on now.').catch(function () { faceMsg('Face scanning could not load. Check your connection and reload the page.'); });
+    useFaceCanvas(snap, 'Your photo', '').catch(function () { faceMsg('Face scanning could not load. Check your connection and reload the page.'); });
   })();
 }
 
